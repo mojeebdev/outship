@@ -1,0 +1,254 @@
+// The Wrapped story slides. Every value comes from WrapStats (real GitHub
+// data) or the 2026 Score computed from it; a slide with nothing true to
+// say isn't rendered (the caller checks `has*`). Sizes use container query
+// units, so one component fits a phone frame, a desktop frame or the full
+// screen. Theme is set by the parent's data-theme ("signal" | "paper").
+
+import { LogoMark } from "@/components/icons";
+import { intensity } from "@/lib/history";
+import { MONTH_NAMES, WEEKDAY_NAMES, windowLabel, type WrapStats } from "@/lib/wrapped/metrics";
+import type { Persona } from "@/lib/wrapped/persona";
+import { MAX_SCORE, WEIGHTS, type Component, type ScoreBreakdown } from "@/lib/wrapped/score";
+import { openingLine, standoutStats } from "@/lib/wrapped/copy";
+import { CountUp, Reveal } from "./motion";
+
+const n = (value: number) => value.toLocaleString("en-US");
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+
+export const WRAPPED_HOST_LABEL = "wrapped.outship.dev";
+
+export function Mark({ className }: { className?: string }) {
+  return <LogoMark className={`wr-mark ${className ?? ""}`} aria-label="Outship" role="img" />;
+}
+
+function DataNote({ stats }: { stats: WrapStats }) {
+  return <p className="wr-note">Based on public GitHub data, {windowLabel(stats)}, {stats.year}.</p>;
+}
+
+function Avatar({ stats, className }: { stats: WrapStats; className?: string }) {
+  if (!stats.avatarUrl) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- a GitHub avatar at a fixed size; next/image optimisation isn't available on this Worker
+    <img className={className} src={stats.avatarUrl} alt="" width={160} height={160} loading="lazy" decoding="async" />
+  );
+}
+
+
+export function ColdOpenSlide({ stats }: { stats: WrapStats }) {
+  return (
+    <Reveal className="wr-slide wr-open">
+      <div className="wr-open__glow" aria-hidden="true" />
+      <header className="wr-top">
+        <Mark />
+        <span>Wrapped {stats.year}</span>
+      </header>
+      <div className="wr-open__body">
+        <Avatar stats={stats} className="wr-open__avatar wr-rise" />
+        <h2 className="wr-open__title wr-rise" style={{ "--d": "120ms" } as React.CSSProperties}>
+          In {stats.year}, <span className="wr-open__handle">@{stats.login}</span>
+          {stats.contributions > 0 ? " shipped." : "."}
+        </h2>
+        <p className="wr-open__line wr-rise" style={{ "--d": "260ms" } as React.CSSProperties}>
+          {openingLine(stats)}
+        </p>
+      </div>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+export const hasConsistency = (stats: WrapStats) => stats.activeDays > 0;
+
+export function ConsistencySlide({ stats }: { stats: WrapStats }) {
+  const offset = new Date(`${stats.from}T00:00:00Z`).getUTCDay();
+  const max = Math.max(0, ...stats.days.map((day) => day.count));
+  const weeks = Math.ceil((stats.days.length + offset) / 7);
+  return (
+    <Reveal className="wr-slide wr-consistency">
+      <header className="wr-top">
+        <Mark />
+        <span>Consistency</span>
+      </header>
+      <div className="wr-consistency__lead">
+        <p className="wr-kicker">Active on</p>
+        <p className="wr-big">
+          <CountUp value={Math.round(stats.activeShare * 100)} suffix="%" />
+        </p>
+        <p className="wr-sub">
+          of days so far: {n(stats.activeDays)} of {n(stats.elapsedDays)}.
+        </p>
+      </div>
+      <div
+        className="wr-heat"
+        style={{ "--weeks": weeks } as React.CSSProperties}
+        role="img"
+        aria-label={`Contribution calendar: ${n(stats.activeDays)} active days out of ${n(stats.elapsedDays)}`}
+      >
+        {stats.days.map((day, i) => {
+          const cell = i + offset;
+          return (
+            <span
+              key={day.date}
+              className="wr-heat__cell"
+              data-level={intensity(day.count, max)}
+              style={{ gridColumn: Math.floor(cell / 7) + 1, gridRow: (cell % 7) + 1, "--d": `${Math.floor(cell / 7) * 18}ms` } as React.CSSProperties}
+            />
+          );
+        })}
+      </div>
+      <dl className="wr-facts">
+        <div>
+          <dt>Longest streak</dt>
+          <dd>{n(stats.longestStreak.days)} days</dd>
+        </div>
+        {stats.bestMonth && (
+          <div>
+            <dt>Best month</dt>
+            <dd>{MONTH_NAMES[stats.bestMonth.month]}</dd>
+          </div>
+        )}
+        {stats.bestWeekday && (
+          <div>
+            <dt>Best weekday</dt>
+            <dd>{WEEKDAY_NAMES[stats.bestWeekday.weekday]}</dd>
+          </div>
+        )}
+      </dl>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+const COMPONENT_LABELS: Record<Component, string> = {
+  shipping: "Shipping",
+  consistency: "Consistency",
+  streak: "Longest streak",
+  volume: "Volume",
+  collaboration: "Collaboration",
+};
+
+function componentDetail(key: Component, breakdown: ScoreBreakdown): string {
+  const value = breakdown.inputs[key];
+  switch (key) {
+    case "shipping":
+      return `${n(value)} releases, merged PRs and new repos`;
+    case "consistency":
+      return `${percent(value)} of days active`;
+    case "streak":
+      return `${n(value)} days in a row`;
+    case "volume":
+      return `${n(value)} contributions, 50 a day at most`;
+    case "collaboration":
+      return `${n(value)} reviews, issues and outside PRs`;
+  }
+}
+
+export function ScoreRevealSlide({ stats, breakdown, signInHref }: { stats: WrapStats; breakdown: ScoreBreakdown; signInHref: string }) {
+  const keys = Object.keys(WEIGHTS) as Component[];
+  return (
+    <Reveal className="wr-slide wr-score">
+      <div className="wr-score__beam" aria-hidden="true" />
+      <header className="wr-top">
+        <Mark />
+        <span>Your 2026 Score</span>
+      </header>
+      <div className="wr-score__hero">
+        <p className="wr-score__number">
+          <CountUp value={breakdown.score} duration={2200} />
+        </p>
+        <p className="wr-score__max">out of {n(MAX_SCORE)}</p>
+      </div>
+      <ul className="wr-bars">
+        {keys.map((key, i) => (
+          <li key={key} style={{ "--d": `${900 + i * 140}ms` } as React.CSSProperties}>
+            <div className="wr-bars__head">
+              <span>{COMPONENT_LABELS[key]}</span>
+              <span>
+                {Math.round(MAX_SCORE * WEIGHTS[key] * breakdown.components[key])} / {Math.round(MAX_SCORE * WEIGHTS[key])}
+              </span>
+            </div>
+            <div className="wr-bars__track">
+              <span className="wr-bars__fill" style={{ "--fill": breakdown.components[key] } as React.CSSProperties} />
+            </div>
+            <p className="wr-bars__detail">{componentDetail(key, breakdown)}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="wr-rankslot">
+        <p className="wr-rankslot__title">Rank and tier open at launch</p>
+        <p className="wr-rankslot__copy">
+          Every builder is measured with this same formula. Most of your work is private?{" "}
+          <a href={signInHref}>Connect GitHub on Outship</a> to add your private contribution counts.
+        </p>
+      </div>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+
+export function WrappedCard({ stats, breakdown, persona }: { stats: WrapStats; breakdown: ScoreBreakdown; persona: Persona | null }) {
+  return (
+    <article className="wr-card" aria-label={`@${stats.login}'s ${stats.year} Wrapped card`}>
+      <header className="wr-card__top">
+        <Mark />
+        <span>Wrapped {stats.year}</span>
+      </header>
+      <div className="wr-card__who">
+        <Avatar stats={stats} className="wr-card__avatar" />
+        <div>
+          <p className="wr-card__handle">@{stats.login}</p>
+          {persona && <p className="wr-card__persona">{persona.name}</p>}
+        </div>
+      </div>
+      <div className="wr-card__score">
+        <span className="wr-card__score-n">{n(breakdown.score)}</span>
+        <span className="wr-card__score-l">2026 Score</span>
+      </div>
+      <p className="wr-card__rank">Rank opens at launch</p>
+      <dl className="wr-card__stats">
+        {standoutStats(stats).map((item) => (
+          <div key={item.label}>
+            <dd>{item.value}</dd>
+            <dt>{item.label}</dt>
+          </div>
+        ))}
+      </dl>
+      <footer className="wr-card__foot">{WRAPPED_HOST_LABEL}</footer>
+    </article>
+  );
+}
+
+export function FinalCardSlide({
+  stats,
+  breakdown,
+  persona,
+  downloadHref,
+}: {
+  stats: WrapStats;
+  breakdown: ScoreBreakdown;
+  persona: Persona | null;
+  downloadHref: string;
+}) {
+  return (
+    <Reveal className="wr-slide wr-final">
+      <div className="wr-final__card wr-flip">
+        <WrappedCard stats={stats} breakdown={breakdown} persona={persona} />
+      </div>
+      <div className="wr-final__actions">
+        <button type="button" className="wr-btn wr-btn--primary" disabled>
+          Share
+        </button>
+        <a className="wr-btn" href={downloadHref} download>
+          Download
+        </a>
+        <button type="button" className="wr-btn" disabled>
+          Challenge a friend
+        </button>
+      </div>
+      <p className="wr-final__pending">Share and Challenge are built in Stage 6.</p>
+      {persona && <p className="wr-final__why">{persona.name}, because {persona.because}.</p>}
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}

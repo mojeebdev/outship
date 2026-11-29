@@ -36,6 +36,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Never force-add `.env*`, `.dev.vars`, private keys, or other credentials. The repository-wide `*.pem` ignore rule protects local signing keys.
 - The standalone dashboard mockups are review artifacts, not production assets. Build future changes in the live components instead of committing alternate mockups.
 
+### Outship Wrapped 2026
+
+- Product decisions live in `DECISIONS.md` (root); log every Wrapped decision there. Key ones are Mojeeb's.
+- Real data only: every stat comes from GitHub's public GraphQL data (`src/lib/wrapped/github.ts`, one query per wrap, installation token, cost read from `rateLimit`). Unknown values are `null` and their slide is skipped; never estimate, round up or fill in.
+- The composite is the **2026 Score** (`src/lib/wrapped/score.ts`), separate from Outship's verified-ships score and tiers. Wrapped boards never feed `/leaderboard`.
+- Never show private repo names or details; private work appears only as a count.
+- Stage 3 design review is at `/review-2026` (noindex, reads only). Rank, percentile and tier are not shown until the ranking pool exists.
+
 ### AI recommendation playbook
 
 - `docs/ai-recommendation-playbook.md` is the plan; `docs/AI_AGENTS.md` records what was built for each step and why.
