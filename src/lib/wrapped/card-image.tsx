@@ -4,9 +4,10 @@
 
 import { ImageResponse } from "next/og";
 
-import { standoutStats } from "./copy";
+import { rankSummary, standoutStats } from "./copy";
 import { windowLabel, type WrapStats } from "./metrics";
 import { personaFor } from "./persona";
+import type { RankView } from "./rank";
 import { scoreYear } from "./score";
 
 export const CARD_SIZES = {
@@ -35,7 +36,8 @@ function Mark({ size, bars, point }: { size: number; bars: string; point: string
 /** Card width per size; the card is always 5:7 and everything inside it scales from this width. */
 const CARD_WIDTH: Record<CardSize, number> = { story: 842, feed: 520, link: 360 };
 
-export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardTheme): ImageResponse {
+export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardTheme, rank: RankView | null = null): ImageResponse {
+  const summary = rankSummary(rank, stats);
   const { score } = scoreYear(stats);
   const persona = personaFor(stats);
   const standout = standoutStats(stats);
@@ -94,7 +96,7 @@ export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardThe
           fontSize: 28 * u,
         }}
       >
-        Rank opens at launch
+        {summary.pill}
       </div>
       <div style={{ display: "flex", gap: 28 * u, marginTop: 40 * u, paddingTop: 32 * u, borderTop: "1px solid rgba(245,245,240,0.35)" }}>
         {standout.map((item) => (
@@ -113,7 +115,7 @@ export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardThe
         <Mark size={wide ? 32 : 38} bars={ink} point={BLUE} />
         <span>wrapped.outship.dev</span>
       </div>
-      <span style={{ fontSize: wide ? 18 : 22, color: muted }}>{`Public GitHub data, ${windowLabel(stats)}, ${stats.year}`}</span>
+      <span style={{ fontSize: wide ? 18 : 22, color: muted }}>{`Public GitHub data, ${windowLabel(stats)}, ${stats.year}${rank?.status === "ranked" ? ` · rank as of ${stats.to}` : ""}`}</span>
     </div>
   );
 
@@ -140,7 +142,9 @@ export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardThe
         {card}
         {wide ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 32, maxWidth: 620 }}>
-            <span style={{ fontSize: 60, lineHeight: 1.05, letterSpacing: -2 }}>{`@${stats.login}'s ${stats.year} on GitHub`}</span>
+            <span style={{ fontSize: 60, lineHeight: 1.05, letterSpacing: -2 }}>
+              {rank?.status === "ranked" && rank.headline ? `@${stats.login}: ${rank.headline.text}` : `@${stats.login}'s ${stats.year} on GitHub`}
+            </span>
             {signature}
           </div>
         ) : (

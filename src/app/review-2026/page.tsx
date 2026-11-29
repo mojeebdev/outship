@@ -7,7 +7,8 @@ import { headers } from "next/headers";
 
 import { LogoMark } from "@/components/icons";
 import { ColdOpenSlide, ConsistencySlide, FinalCardSlide, ScoreRevealSlide, hasConsistency } from "@/components/wrapped/slides";
-import { loadWrap, WRAP_YEAR, type WrapResult } from "@/lib/wrapped/load";
+import { loadRank, loadWrap, WRAP_YEAR, type WrapResult } from "@/lib/wrapped/load";
+import type { RankView } from "@/lib/wrapped/rank";
 import { MONTH_NAMES, WEEKDAY_NAMES, windowLabel, type WrapStats } from "@/lib/wrapped/metrics";
 import { personaFor } from "@/lib/wrapped/persona";
 import { scoreYear } from "@/lib/wrapped/score";
@@ -21,18 +22,15 @@ const FAILURES: Record<Exclude<WrapResult, { ok: true }>["reason"], string> = {
   not_found: "There's no GitHub user with that name.",
   unavailable: "GitHub didn't answer just now, so there's nothing to show. Nothing is made up in its place.",
   rate_limited: "Too many wraps from here right now. Try again in a minute.",
+  queued: "",
 };
 
+// Paper (cream-first) is the approved direction (DECISIONS.md, 2026-11-29).
 const DIRECTIONS = [
   {
-    theme: "signal",
-    title: "Direction A · Signal (dark-first)",
-    note: "Void base, cream type, Base Blue as fields and glow. Blue never carries text on black (2.4:1), so readable graphics use a lighter tint of it.",
-  },
-  {
     theme: "paper",
-    title: "Direction B · Paper (cream-first)",
-    note: "Outship's own cream page, black type, Base Blue accents. Closest to outship.dev today.",
+    title: "Paper (cream-first) · approved",
+    note: "Outship's own cream page, black type, Base Blue accents.",
   },
 ] as const;
 
@@ -46,7 +44,13 @@ function n(value: number | null | undefined) {
   return value === null || value === undefined ? "not available" : value.toLocaleString("en-US");
 }
 
-function DataPanel({ stats }: { stats: WrapStats }) {
+function rankText(rank: RankView | null): string {
+  if (!rank) return "not stored yet (migration 0026 not applied, or storage unavailable)";
+  if (rank.status === "unranked") return rank.reason === "under_review" ? "unranked: under review (automated-commit pattern)" : "first wrap of the year";
+  return [rank.global.text, rank.tier ? `${rank.tier.name} tier` : "tier appears at 500 wraps", rank.headline ? `headline: ${rank.headline.text}` : "headline: Rising"].join(" · ");
+}
+
+function DataPanel({ stats, rank }: { stats: WrapStats; rank: RankView | null }) {
   const breakdown = scoreYear(stats);
   const persona = personaFor(stats);
   const rows: [string, string][] = [
@@ -70,6 +74,7 @@ function DataPanel({ stats }: { stats: WrapStats }) {
     ["Top public repos", stats.topRepos.map((repo) => `${repo.name} (${n(repo.contributions)})`).join(", ") || "not available"],
     ["Persona", persona ? `${persona.name}, because ${persona.because}` : "none (slide skipped)"],
     ["2026 Score", `${n(breakdown.score)} / 1,000`],
+    ["Rank (live)", rankText(rank)],
   ];
   return (
     <section className="wrr-panel" aria-labelledby="wrr-data">
@@ -92,6 +97,8 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review-20
   const handle = typeof params.u === "string" ? params.u.trim() : "";
   const requestHeaders = await headers();
   const result = handle ? await loadWrap(handle, new Request("https://outship.dev/review-2026", { headers: requestHeaders })) : null;
+  const hidden = result?.ok && result.snapshot?.hidden;
+  const rank = result?.ok && !hidden ? await loadRank(result.snapshot) : null;
 
   return (
     <main className="wrr">
@@ -112,15 +119,33 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review-20
         <p>Any public GitHub user. Real public data only: nothing on this page is sample data.</p>
       </form>
 
-      {result && !result.ok && (
+      {result && !result.ok && result.reason === "queued" && (
+        <div className="wrr-error" role="status">
+          <p>
+            <strong>You&apos;re #{result.position.toLocaleString("en-US")} in line.</strong> GitHub limits how fast anyone can read its
+            public data, so wraps take turns. Refresh this page to check your place.
+          </p>
+          <p>
+            <a href={SIGN_IN_HREF}>Skip the line: sign in with GitHub</a>. Your wrap then uses your own GitHub allowance.
+          </p>
+        </div>
+      )}
+
+      {result && !result.ok && result.reason !== "queued" && (
         <p className="wrr-error" role="alert">
           {FAILURES[result.reason]}
         </p>
       )}
 
-      {result?.ok && (
+      {hidden && (
+        <p className="wrr-error" role="status">
+          This wrap was hidden by its owner.
+        </p>
+      )}
+
+      {result?.ok && !hidden && (
         <>
-          <DataPanel stats={result.stats} />
+          <DataPanel stats={result.stats} rank={rank} />
           {DIRECTIONS.map((direction) => {
             const { stats } = result;
             const breakdown = scoreYear(stats);
@@ -128,11 +153,11 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review-20
             const slides = [
               { key: "open", label: "1 · Cold open", node: <ColdOpenSlide stats={stats} /> },
               hasConsistency(stats) ? { key: "consistency", label: "3 · Consistency", node: <ConsistencySlide stats={stats} /> } : null,
-              { key: "score", label: "8 · Score reveal", node: <ScoreRevealSlide stats={stats} breakdown={breakdown} signInHref={SIGN_IN_HREF} /> },
+              { key: "score", label: "8 · Score reveal", node: <ScoreRevealSlide stats={stats} breakdown={breakdown} rank={rank} signInHref={SIGN_IN_HREF} /> },
               {
                 key: "card",
                 label: "10 · Your Wrapped card",
-                node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} downloadHref={cardHref(stats.login, "story", direction.theme)} />,
+                node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} rank={rank} downloadHref={cardHref(stats.login, "story", direction.theme)} />,
               },
             ].filter((slide) => slide !== null);
             return (
@@ -182,8 +207,8 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review-20
             );
           })}
           <p className="wrr-foot">
-            Not shown yet, by design: rank, percentile and tier need the ranking pool (Stage 4), so these slides say &quot;opens at
-            launch&quot; rather than show a number that isn&apos;t real.
+            Ranks are live: position among every stored, eligible wrap this year. Percentiles appear once a pool has 500 wraps
+            (50 for a language), and tiers once the overall pool has 500. Until then the slides show position &quot;so far&quot;.
           </p>
         </>
       )}

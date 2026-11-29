@@ -9,7 +9,8 @@ import { intensity } from "@/lib/history";
 import { MONTH_NAMES, WEEKDAY_NAMES, windowLabel, type WrapStats } from "@/lib/wrapped/metrics";
 import type { Persona } from "@/lib/wrapped/persona";
 import { MAX_SCORE, WEIGHTS, type Component, type ScoreBreakdown } from "@/lib/wrapped/score";
-import { openingLine, standoutStats } from "@/lib/wrapped/copy";
+import { openingLine, rankSummary, standoutStats } from "@/lib/wrapped/copy";
+import type { RankView } from "@/lib/wrapped/rank";
 import { CountUp, Reveal } from "./motion";
 
 const n = (value: number) => value.toLocaleString("en-US");
@@ -143,8 +144,19 @@ function componentDetail(key: Component, breakdown: ScoreBreakdown): string {
   }
 }
 
-export function ScoreRevealSlide({ stats, breakdown, signInHref }: { stats: WrapStats; breakdown: ScoreBreakdown; signInHref: string }) {
+export function ScoreRevealSlide({
+  stats,
+  breakdown,
+  rank,
+  signInHref,
+}: {
+  stats: WrapStats;
+  breakdown: ScoreBreakdown;
+  rank: RankView | null;
+  signInHref: string;
+}) {
   const keys = Object.keys(WEIGHTS) as Component[];
+  const summary = rankSummary(rank, stats);
   return (
     <Reveal className="wr-slide wr-score">
       <div className="wr-score__beam" aria-hidden="true" />
@@ -175,7 +187,23 @@ export function ScoreRevealSlide({ stats, breakdown, signInHref }: { stats: Wrap
         ))}
       </ul>
       <div className="wr-rankslot">
-        <p className="wr-rankslot__title">Rank and tier open at launch</p>
+        {summary.countdown.length > 0 && (
+          <p className="wr-rankslot__countdown" aria-hidden="true">
+            {summary.countdown.map((step, i) => (
+              <span key={step} style={{ "--d": `${1700 + i * 380}ms` } as React.CSSProperties}>
+                Top {step}%
+              </span>
+            ))}
+          </p>
+        )}
+        <p className="wr-rankslot__title" style={{ "--d": `${1700 + summary.countdown.length * 380}ms` } as React.CSSProperties}>
+          {summary.title}
+        </p>
+        {summary.lines.map((line) => (
+          <p key={line} className="wr-rankslot__line">
+            {line}
+          </p>
+        ))}
         <p className="wr-rankslot__copy">
           Every builder is measured with this same formula. Most of your work is private?{" "}
           <a href={signInHref}>Connect GitHub on Outship</a> to add your private contribution counts.
@@ -187,7 +215,17 @@ export function ScoreRevealSlide({ stats, breakdown, signInHref }: { stats: Wrap
 }
 
 
-export function WrappedCard({ stats, breakdown, persona }: { stats: WrapStats; breakdown: ScoreBreakdown; persona: Persona | null }) {
+export function WrappedCard({
+  stats,
+  breakdown,
+  persona,
+  rank,
+}: {
+  stats: WrapStats;
+  breakdown: ScoreBreakdown;
+  persona: Persona | null;
+  rank: RankView | null;
+}) {
   return (
     <article className="wr-card" aria-label={`@${stats.login}'s ${stats.year} Wrapped card`}>
       <header className="wr-card__top">
@@ -205,7 +243,7 @@ export function WrappedCard({ stats, breakdown, persona }: { stats: WrapStats; b
         <span className="wr-card__score-n">{n(breakdown.score)}</span>
         <span className="wr-card__score-l">2026 Score</span>
       </div>
-      <p className="wr-card__rank">Rank opens at launch</p>
+      <p className="wr-card__rank">{rankSummary(rank, stats).pill}</p>
       <dl className="wr-card__stats">
         {standoutStats(stats).map((item) => (
           <div key={item.label}>
@@ -223,17 +261,19 @@ export function FinalCardSlide({
   stats,
   breakdown,
   persona,
+  rank,
   downloadHref,
 }: {
   stats: WrapStats;
   breakdown: ScoreBreakdown;
   persona: Persona | null;
+  rank: RankView | null;
   downloadHref: string;
 }) {
   return (
     <Reveal className="wr-slide wr-final">
       <div className="wr-final__card wr-flip">
-        <WrappedCard stats={stats} breakdown={breakdown} persona={persona} />
+        <WrappedCard stats={stats} breakdown={breakdown} persona={persona} rank={rank} />
       </div>
       <div className="wr-final__actions">
         <button type="button" className="wr-btn wr-btn--primary" disabled>

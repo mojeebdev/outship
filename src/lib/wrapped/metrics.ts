@@ -53,6 +53,8 @@ export type WrapStats = {
   secondHalf: number;
   cappedVolume: number;
   topRepos: Repo[];
+  /** The builder's commit contributions across all public repos GitHub listed (up to 100). */
+  publicRepoCommits: number;
   languages: Language[];
 };
 
@@ -255,6 +257,7 @@ export function buildStats(json: unknown, year: number, now = new Date()): WrapS
     secondHalf,
     cappedVolume,
     topRepos,
+    publicRepoCommits: publicRepos.reduce((sum, entry) => sum + entry.contributions, 0),
     languages,
   };
 }
