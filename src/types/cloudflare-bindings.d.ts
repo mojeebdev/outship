@@ -24,6 +24,10 @@ declare global {
     // Cloudflare Web Analytics, read for the admin panel (src/lib/cf-analytics.ts).
     CLOUDFLARE_ANALYTICS_TOKEN?: string;
     CF_WEB_ANALYTICS_SITE_TAG?: string;
+    // Outship Wrapped: the outshipdev App installation whose token answers
+    // public GitHub queries. Optional: without it, the live installation on
+    // BlindspotLab-Limited or an admin's account is used (src/lib/wrapped/load.ts).
+    WRAPPED_GITHUB_INSTALLATION_ID?: string;
   }
 }
 
