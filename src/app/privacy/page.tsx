@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "privacy — outship",
 };
 
-const UPDATED = "november 22, 2026";
+const UPDATED = "november 29, 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -27,8 +27,8 @@ export default function PrivacyPage() {
         </div>
 
         <p className="text-text-muted-1">
-          this covers outship (outship.dev) and word (word.outship.dev), both
-          run by BlindspotLab Limited. short version: we keep what&apos;s
+          this covers outship (outship.dev), outship wrapped and word
+          (word.outship.dev), all run by BlindspotLab Limited. short version: we keep what&apos;s
           needed to show what you shipped, nothing is sold, there are no ad
           trackers, optional page analytics stays off until you allow it, and
           anything you put onchain is public and permanent.
@@ -177,6 +177,47 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
+        <Section title="outship wrapped">
+          <p>
+            anyone can type a public github username to see that person&apos;s
+            year on github. we read it from github&apos;s api using only
+            public data: daily contribution counts, totals for commits, pull
+            requests, reviews and issues, merged pull requests, releases and
+            new repositories on public repositories, the names, descriptions
+            and languages of their top public repositories, and their public
+            profile name and picture. private work appears only as the single
+            count github itself shows publicly, and only if that person chose
+            to show private contributions on their github profile. no private
+            repository is ever named.
+          </p>
+          <p>
+            we store that wrap for each username and year, with the score
+            computed from it, so it loads quickly and can be ranked. it&apos;s
+            refreshed from github at most once a day and stops changing after
+            the year ends. ranks are worked out from every stored wrap;
+            someone else&apos;s wrap only ever counts towards yours as a
+            number. a wrap shows as unclaimed until its owner signs in with
+            github.
+          </p>
+          <p>
+            if you sign in with github, the temporary token from that sign-in
+            is also used once to rebuild your own wrap, so it can include the
+            private contribution counts github shows you. counts only, never
+            repository names. the token is then discarded, never stored.
+          </p>
+          <p>
+            to stop abuse we use your ip address to rate-limit wrap requests;
+            those counters are short-lived and cleared regularly. we count
+            visits, wraps and shares as daily totals only, with nothing that
+            identifies you. anyone, with or without an account, can ask us to
+            hide or delete a wrap by writing to{" "}
+            <a href="mailto:support@mail.outship.dev" className="text-base-blue hover:underline">
+              support@mail.outship.dev
+            </a>
+            .
+          </p>
+        </Section>
+
         <Section title="word">
           <p>
             when you count a page, we fetch it from our servers and store the
@@ -234,7 +275,7 @@ export default function PrivacyPage() {
             github, hide your profile from your dashboard, switch off claim
             invitations in your repositories, unsubscribe from email, and ask
             us to delete your account,
-            ships and email address by writing to{" "}
+            ships, email address and any outship wrapped wrap by writing to{" "}
             <a href="mailto:support@mail.outship.dev" className="text-base-blue hover:underline">
               support@mail.outship.dev
             </a>

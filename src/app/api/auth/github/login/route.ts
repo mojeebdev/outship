@@ -2,6 +2,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { authErrorPage } from "@/lib/auth/error-page";
 import { REF_COOKIE, validRef } from "@/lib/invites";
 import { SIGNUP_SOURCE_COOKIE, signupSourceFromReferer } from "@/lib/ai-referral";
+import { RETURN_COOKIE, safeReturnPath } from "@/lib/wrapped/depth";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,13 @@ export async function GET(request: Request) {
   const aiSource = signupSourceFromReferer(request.headers.get("referer"), new URL(request.url).hostname);
   if (aiSource) {
     headers.append("Set-Cookie", `${SIGNUP_SOURCE_COOKIE}=${aiSource}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+  }
+
+  // Signing in from an Outship Wrapped page ("For deeper results, connect
+  // GitHub"): come back to that wrap afterwards. Same-site Wrapped paths only.
+  const returnPath = safeReturnPath(new URL(request.url).searchParams.get("next"));
+  if (returnPath) {
+    headers.append("Set-Cookie", `${RETURN_COOKIE}=${encodeURIComponent(returnPath)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
   }
 
   return new Response(null, { status: 302, headers });

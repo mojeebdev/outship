@@ -182,7 +182,10 @@ test("personas show the rule that earned them", () => {
     name: "The Consistent Builder",
     because: "you were active on 81% of days",
   });
-  assert.equal(personaFor({ ...stats, pullRequestsMerged: 50 })?.id, "relentless-shipper");
+  const shipper = personaFor({ ...stats, pullRequestsMerged: 94, releases: { count: 11, atLeast: true } });
+  assert.equal(shipper?.id, "relentless-shipper");
+  assert.equal(shipper?.because, "you shipped 11+ releases and merged 94 pull requests", "each number stays with its own thing");
+  assert.equal(personaFor({ ...stats, pullRequestsMerged: 60, releases: { count: 0, atLeast: false } })?.because, "you merged 60 pull requests");
 });
 
 test("normalizeLogin accepts handles, @handles and profile URLs only", () => {

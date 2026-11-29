@@ -1,0 +1,224 @@
+// The rest of the Wrapped story (slides 2, 4, 5, 6, 7 and 9). Same rules as
+// slides.tsx: every value is real, from WrapStats or the live rank; each
+// slide has a `has*` check and is skipped when it has nothing true to say.
+
+import { MONTH_NAMES, windowLabel, type WrapStats } from "@/lib/wrapped/metrics";
+import type { Persona } from "@/lib/wrapped/persona";
+import type { RankLine, RankView } from "@/lib/wrapped/rank";
+import { CountUp, Reveal } from "./motion";
+import { Mark } from "./slides";
+
+const n = (value: number) => value.toLocaleString("en-US");
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
+
+function Top({ label }: { label: string }) {
+  return (
+    <header className="wr-top">
+      <Mark />
+      <span>{label}</span>
+    </header>
+  );
+}
+
+function DataNote({ stats }: { stats: WrapStats }) {
+  return <p className="wr-note">Based on public GitHub data, {windowLabel(stats)}, {stats.year}.</p>;
+}
+
+// ── 2 · the year in numbers ────────────────────────────────────────────────
+
+type Tile = { label: string; value: number; suffix?: string };
+
+function numberTiles(stats: WrapStats): Tile[] {
+  const tiles: (Tile | null)[] = [
+    { label: "contributions", value: stats.contributions },
+    { label: "active days", value: stats.activeDays },
+    stats.pullRequestsMerged ? { label: "pull requests merged", value: stats.pullRequestsMerged } : null,
+    stats.releases && stats.releases.count > 0
+      ? { label: "releases shipped", value: stats.releases.count, suffix: stats.releases.atLeast ? "+" : "" }
+      : null,
+  ];
+  return tiles.filter((tile): tile is Tile => tile !== null);
+}
+
+export const hasNumbers = (stats: WrapStats) => stats.contributions > 0;
+
+export function NumbersSlide({ stats }: { stats: WrapStats }) {
+  return (
+    <Reveal className="wr-slide wr-numbers">
+      <Top label="Your year in numbers" />
+      <ul className="wr-tiles">
+        {numberTiles(stats).map((tile, i) => (
+          <li key={tile.label} className="wr-rise" style={delay(150 + i * 220)}>
+            <span className="wr-tiles__n">
+              <CountUp value={tile.value} suffix={tile.suffix} duration={1600 + i * 200} />
+            </span>
+            <span className="wr-tiles__l">{tile.label}</span>
+          </li>
+        ))}
+      </ul>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+// ── 4 · what you shipped ───────────────────────────────────────────────────
+
+export const hasShipped = (stats: WrapStats) =>
+  (stats.releases?.count ?? 0) > 0 || (stats.pullRequestsMerged ?? 0) > 0 || stats.newRepos > 0;
+
+export function ShippedSlide({ stats }: { stats: WrapStats }) {
+  const releases = stats.releases?.count ?? 0;
+  const merged = stats.pullRequestsMerged ?? 0;
+  const elsewhere = stats.pullRequestsMergedElsewhere;
+  const lead = releases > 0 ? { value: releases, suffix: stats.releases?.atLeast ? "+" : "", label: releases === 1 ? "release shipped" : "releases shipped" } : merged > 0 ? { value: merged, suffix: "", label: merged === 1 ? "pull request merged" : "pull requests merged" } : { value: stats.newRepos, suffix: "", label: stats.newRepos === 1 ? "new public repo" : "new public repos" };
+  const rows: { label: string; value: string }[] = [];
+  if (releases > 0 && merged > 0) rows.push({ label: "Pull requests merged", value: n(merged) });
+  if (stats.newRepos > 0 && lead.label.indexOf("repo") === -1) rows.push({ label: "New public repos", value: `${n(stats.newRepos)} (${n(stats.substantialNewRepos)} with 7+ commits)` });
+  if (merged > 0 && elsewhere !== null) rows.push({ label: "Merged in other people's projects", value: `${n(elsewhere)} (${percent(elsewhere / merged)})` });
+  return (
+    <Reveal className="wr-slide wr-shipped">
+      <Top label="What you shipped" />
+      <div className="wr-shipped__lead">
+        <p className="wr-big">
+          <CountUp value={lead.value} suffix={lead.suffix} />
+        </p>
+        <p className="wr-sub">{lead.label}</p>
+      </div>
+      <dl className="wr-rows">
+        {rows.map((row, i) => (
+          <div key={row.label} className="wr-rise" style={delay(500 + i * 200)}>
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="wr-shipped__motto wr-rise" style={delay(1200)}>
+        Outship counts what ships: releases, merged work and new projects.
+      </p>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+// ── 5 · tech fingerprint ───────────────────────────────────────────────────
+
+export const hasLanguages = (stats: WrapStats) => stats.languages.length > 0;
+
+function languageRank(rank: RankView | null): RankLine | null {
+  if (!rank || rank.status !== "ranked") return null;
+  return [rank.headline, ...rank.secondary].find((line): line is RankLine => !!line && line.kind === "language") ?? null;
+}
+
+export function LanguagesSlide({ stats, rank }: { stats: WrapStats; rank: RankView | null }) {
+  const top = stats.languages[0];
+  const line = languageRank(rank);
+  return (
+    <Reveal className="wr-slide wr-langs">
+      <Top label="Your tech fingerprint" />
+      <div className="wr-langs__lead">
+        <p className="wr-kicker">Mostly</p>
+        <p className="wr-langs__name">{top.name}</p>
+        <p className="wr-sub">{percent(top.share)} of your public commits, weighted by repo</p>
+      </div>
+      <div className="wr-stack" role="img" aria-label={stats.languages.map((language) => `${language.name} ${percent(language.share)}`).join(", ")}>
+        {stats.languages.map((language, i) => (
+          <span key={language.name} className="wr-stack__part" data-rank={i} style={{ ...delay(400 + i * 160), flexGrow: language.share }} />
+        ))}
+      </div>
+      <ul className="wr-legend">
+        {stats.languages.map((language, i) => (
+          <li key={language.name}>
+            <span className="wr-legend__dot" data-rank={i} aria-hidden="true" />
+            <span>{language.name}</span>
+            <span className="wr-legend__pct">{percent(language.share)}</span>
+          </li>
+        ))}
+      </ul>
+      {line && <p className="wr-langs__rank wr-rise" style={delay(1400)}>{line.text}</p>}
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+// ── 6 · biggest projects ───────────────────────────────────────────────────
+
+export const hasProjects = (stats: WrapStats) => stats.topRepos.length > 0;
+
+export function ProjectsSlide({ stats }: { stats: WrapStats }) {
+  return (
+    <Reveal className="wr-slide wr-projects">
+      <Top label="Your biggest projects" />
+      <ol className="wr-projects__list">
+        {stats.topRepos.map((repo, i) => (
+          <li key={repo.name} className="wr-rise" style={delay(200 + i * 260)}>
+            <span className="wr-projects__n">{i + 1}</span>
+            <div>
+              <p className="wr-projects__name">{repo.name}</p>
+              {repo.description && <p className="wr-projects__desc">{repo.description}</p>}
+              <p className="wr-projects__meta">
+                {n(repo.contributions)} commit contribution{repo.contributions === 1 ? "" : "s"} this year
+                {repo.language ? ` · ${repo.language}` : ""}
+                {repo.stars > 0 ? ` · ${n(repo.stars)} star${repo.stars === 1 ? "" : "s"}` : ""}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+// ── 7 · developer DNA ──────────────────────────────────────────────────────
+
+export function PersonaSlide({ stats, persona }: { stats: WrapStats; persona: Persona }) {
+  return (
+    <Reveal className="wr-slide wr-persona">
+      <Top label="Your developer DNA" />
+      <div className="wr-persona__body">
+        <p className="wr-kicker wr-rise">You&apos;re</p>
+        <p className="wr-persona__name wr-rise" style={delay(200)}>
+          {persona.name}
+        </p>
+        <p className="wr-persona__why wr-rise" style={delay(700)}>
+          because {persona.because}.
+        </p>
+      </div>
+      {stats.bestMonth && stats.bestMonth.count > 0 && (
+        <p className="wr-sub wr-rise" style={delay(1100)}>
+          Your strongest month was {MONTH_NAMES[stats.bestMonth.month]}.
+        </p>
+      )}
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+// ── 9 · outship someone ────────────────────────────────────────────────────
+
+export function ChallengeSlide({ stats, action }: { stats: WrapStats; action: string }) {
+  return (
+    <Reveal className="wr-slide wr-challenge">
+      <Top label="Outship someone" />
+      <div className="wr-challenge__body">
+        <p className="wr-challenge__title wr-rise">Think a friend outshipped you?</p>
+        <p className="wr-challenge__prove wr-rise" style={delay(300)}>
+          Prove it.
+        </p>
+        <form className="wr-challenge__form wr-rise" style={delay(600)} method="get" action={action}>
+          <label htmlFor="wr-friend" className="wr-challenge__label">
+            Their GitHub username
+          </label>
+          <div>
+            <input id="wr-friend" name="u" placeholder="username" autoComplete="off" spellCheck={false} required maxLength={100} />
+            <button type="submit" className="wr-btn wr-btn--primary">
+              See their {stats.year}
+            </button>
+          </div>
+        </form>
+      </div>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}

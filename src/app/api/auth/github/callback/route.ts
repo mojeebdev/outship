@@ -9,6 +9,7 @@ import { REF_COOKIE, validRef } from "@/lib/invites";
 import { SIGNUP_SOURCE_COOKIE, logAiSignup, validAiSource } from "@/lib/ai-referral";
 import { importContributionHistory, shouldSyncHistory } from "@/lib/history";
 import { refreshSignedInWrap } from "@/lib/wrapped/load";
+import { RETURN_COOKIE, safeReturnPath } from "@/lib/wrapped/depth";
 
 export const dynamic = "force-dynamic";
 
@@ -196,11 +197,21 @@ async function signIn(request: Request) {
   // private contribution counts GitHub shows them (counts only, never repo
   // names), and claim it. Off the redirect's critical path; the token is used
   // for this one call and dropped.
-  ctx.waitUntil(
-    refreshSignedInWrap(env.DB, builder.githubLogin, tokenData.access_token).catch((error) =>
-      console.warn("wrapped refresh failed", error),
-    ),
-  );
+  // Came from a Wrapped page: finish the rebuild before sending them back, so
+  // the deeper wrap is what they see. Otherwise it runs in the background.
+  const returnCookie = readCookie(request.headers.get("cookie"), RETURN_COOKIE);
+  let returnPath: string | null = null;
+  try {
+    returnPath = safeReturnPath(returnCookie ? decodeURIComponent(returnCookie) : null);
+  } catch {
+    // A mangled cookie just means the usual destination.
+  }
+  const wrapRefresh = refreshSignedInWrap(env.DB, builder.githubLogin, tokenData.access_token).catch((error) => {
+    console.warn("wrapped refresh failed", error);
+    return false;
+  });
+  if (returnPath) await wrapRefresh;
+  else ctx.waitUntil(wrapRefresh);
 
   // First sign-in with a known email: welcome them, once. Claiming welcomedAt
   // before sending means two simultaneous sign-ins can't both send it, and
@@ -224,7 +235,7 @@ async function signIn(request: Request) {
   const sessionValue = await createSessionCookieValue(builder.id, env.SESSION_SECRET);
 
   const headers = new Headers();
-  headers.set("Location", new URL("/profile", request.url).toString());
+  headers.set("Location", new URL(returnPath ?? "/profile", request.url).toString());
   headers.append("Set-Cookie", sessionCookieHeader(sessionValue));
   headers.append(
     "Set-Cookie",
@@ -238,6 +249,7 @@ async function signIn(request: Request) {
     "Set-Cookie",
     `${SIGNUP_SOURCE_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
   );
+  headers.append("Set-Cookie", `${RETURN_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
 
   return new Response(null, { status: 302, headers });
 }
