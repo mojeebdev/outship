@@ -5,6 +5,15 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-29 — Wrapped visual direction: Paper (cream-first)
+- Decision: Outship Wrapped uses **Paper**: Outship's cream `#F5F5F0` page, black type, Base Blue `#0000FF` accents and the Base Blue collectible card. The story, the cards and the preview images are all built in Paper. Signal (dark-first) is not used.
+- Decided by: Mojeeb ("Paper (cream). It looks sleek")
+- Why: it is Outship's own look, so Wrapped reads as part of Outship, and Base Blue on cream reads at 8:1 contrast, so the accent can carry text as well as fill.
+- Rejected: Signal, dark-first (Base Blue on black is only 2.4:1, so blue can only be a field or glow, never text).
+- Evidence: `/review-2026` (PR #49), `src/components/wrapped/wrapped.css` (`[data-theme="paper"]`), `src/lib/wrapped/card-image.tsx`.
+- Defensible to: users — consistent with outship.dev and readable at WCAG AA.
+- Revisit when: after launch, if share-rate data by card style suggests otherwise.
+
 ## 2026-11-29 — Wrapped design review lives at /review-2026
 - Decision: Stage 3 (design) of Outship Wrapped 2026 is reviewed at `outship.dev/review-2026`, a `noindex` page that renders the key slides (cold open, 2026 Score reveal, final card) in both visual directions, at phone and desktop size, plus the share cards in all three sizes. It loads live public GitHub data for any handle typed into it. Nothing on it is sample or placeholder data.
 - Decided by: Mojeeb ("Deploy on /review-2026")
