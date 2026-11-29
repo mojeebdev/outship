@@ -1,12 +1,17 @@
-// Outship Wrapped 2026, Stage 3 design review: the key slides and share
-// cards in both directions, phone and desktop, for any real GitHub user.
+// Outship Wrapped 2026 review page: every story slide and the share cards,
+// at phone and desktop size, for any real GitHub user, plus a link to play
+// the full-screen story.
 // Everything shown is fetched live from GitHub's public data; there is no
 // sample data on this page. See DECISIONS.md.
 
 import { headers } from "next/headers";
 
 import { LogoMark } from "@/components/icons";
-import { ColdOpenSlide, ConsistencySlide, FinalCardSlide, ScoreRevealSlide, hasConsistency } from "@/components/wrapped/slides";
+import Link from "next/link";
+
+import { buildStorySlides } from "@/components/wrapped/build-story";
+import { getCurrentBuilder } from "@/lib/auth/current-builder";
+import { depthFor, signInHref } from "@/lib/wrapped/depth";
 import { loadRank, loadWrap, WRAP_YEAR, type WrapResult } from "@/lib/wrapped/load";
 import type { RankView } from "@/lib/wrapped/rank";
 import { MONTH_NAMES, WEEKDAY_NAMES, windowLabel, type WrapStats } from "@/lib/wrapped/metrics";
@@ -34,7 +39,6 @@ const DIRECTIONS = [
   },
 ] as const;
 
-const SIGN_IN_HREF = "/api/auth/github/login";
 
 function cardHref(login: string, size: string, theme: string) {
   return `/review-2026/card?u=${encodeURIComponent(login)}&size=${size}&theme=${theme}`;
@@ -96,16 +100,20 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review-20
   const params = await searchParams;
   const handle = typeof params.u === "string" ? params.u.trim() : "";
   const requestHeaders = await headers();
-  const result = handle ? await loadWrap(handle, new Request("https://outship.dev/review-2026", { headers: requestHeaders })) : null;
+  const [result, viewer] = await Promise.all([
+    handle ? loadWrap(handle, new Request("https://outship.dev/review-2026", { headers: requestHeaders })) : null,
+    getCurrentBuilder().catch(() => null),
+  ]);
   const hidden = result?.ok && result.snapshot?.hidden;
   const rank = result?.ok && !hidden ? await loadRank(result.snapshot) : null;
+  const returnPath = `/review-2026?u=${encodeURIComponent(handle)}`;
 
   return (
     <main className="wrr">
       <header className="wrr-head">
         <LogoMark className="wrr-logo" aria-label="Outship" role="img" />
         <div>
-          <p className="wrr-eyebrow">Design review · Stage 3</p>
+          <p className="wrr-eyebrow">Review · Stage 5</p>
           <h1>Outship Wrapped {WRAP_YEAR}</h1>
         </div>
       </header>
@@ -126,7 +134,7 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review-20
             public data, so wraps take turns. Refresh this page to check your place.
           </p>
           <p>
-            <a href={SIGN_IN_HREF}>Skip the line: sign in with GitHub</a>. Your wrap then uses your own GitHub allowance.
+            <a href={signInHref(returnPath)}>Skip the line: sign in with GitHub</a>. Your wrap then uses your own GitHub allowance.
           </p>
         </div>
       )}
@@ -148,22 +156,26 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review-20
           <DataPanel stats={result.stats} rank={rank} />
           {DIRECTIONS.map((direction) => {
             const { stats } = result;
-            const breakdown = scoreYear(stats);
-            const persona = personaFor(stats);
-            const slides = [
-              { key: "open", label: "1 · Cold open", node: <ColdOpenSlide stats={stats} /> },
-              hasConsistency(stats) ? { key: "consistency", label: "3 · Consistency", node: <ConsistencySlide stats={stats} /> } : null,
-              { key: "score", label: "8 · Score reveal", node: <ScoreRevealSlide stats={stats} breakdown={breakdown} rank={rank} signInHref={SIGN_IN_HREF} /> },
-              {
-                key: "card",
-                label: "10 · Your Wrapped card",
-                node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} rank={rank} downloadHref={cardHref(stats.login, "story", direction.theme)} />,
-              },
-            ].filter((slide) => slide !== null);
+            const depth = depthFor({
+              viewerLogin: viewer?.githubLogin ?? null,
+              wrapLogin: stats.login,
+              source: result.snapshot?.source ?? null,
+              returnPath,
+            });
+            const slides = buildStorySlides({
+              stats,
+              rank,
+              depth,
+              challengeAction: "/review-2026",
+              downloadHref: cardHref(stats.login, "story", direction.theme),
+            }).map((slide, i) => ({ key: slide.id, label: `${i + 1} · ${slide.label}`, node: slide.node }));
             return (
               <section key={direction.theme} className="wrr-direction wr" data-theme={direction.theme} aria-labelledby={`wrr-${direction.theme}`}>
                 <h2 id={`wrr-${direction.theme}`}>{direction.title}</h2>
                 <p className="wrr-direction__note">{direction.note}</p>
+                <Link className="wrr-play" href={`/review-2026/story?u=${encodeURIComponent(stats.login)}`}>
+                  Play the full story
+                </Link>
 
                 <h3>Phone (360 × 740)</h3>
                 <div className="wrr-strip">

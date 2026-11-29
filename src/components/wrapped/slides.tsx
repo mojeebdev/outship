@@ -11,6 +11,7 @@ import type { Persona } from "@/lib/wrapped/persona";
 import { MAX_SCORE, WEIGHTS, type Component, type ScoreBreakdown } from "@/lib/wrapped/score";
 import { openingLine, rankSummary, standoutStats } from "@/lib/wrapped/copy";
 import type { RankView } from "@/lib/wrapped/rank";
+import { DEPTH_COPY, type Depth } from "@/lib/wrapped/depth";
 import { CountUp, Reveal } from "./motion";
 
 const n = (value: number) => value.toLocaleString("en-US");
@@ -144,16 +145,33 @@ function componentDetail(key: Component, breakdown: ScoreBreakdown): string {
   }
 }
 
+/** What this wrap includes, and how to get more: see src/lib/wrapped/depth.ts. */
+export function DepthLine({ depth, className }: { depth: Depth; className?: string }) {
+  if (depth.kind === "none") return null;
+  const copy = DEPTH_COPY[depth.kind];
+  return (
+    <p className={`wr-depth ${className ?? ""}`} data-kind={depth.kind}>
+      {copy.text}
+      {"href" in depth && copy.link && (
+        <>
+          {" "}
+          <a href={depth.href}>{copy.link}</a>
+        </>
+      )}
+    </p>
+  );
+}
+
 export function ScoreRevealSlide({
   stats,
   breakdown,
   rank,
-  signInHref,
+  depth,
 }: {
   stats: WrapStats;
   breakdown: ScoreBreakdown;
   rank: RankView | null;
-  signInHref: string;
+  depth: Depth;
 }) {
   const keys = Object.keys(WEIGHTS) as Component[];
   const summary = rankSummary(rank, stats);
@@ -204,10 +222,8 @@ export function ScoreRevealSlide({
             {line}
           </p>
         ))}
-        <p className="wr-rankslot__copy">
-          Every builder is measured with this same formula. Most of your work is private?{" "}
-          <a href={signInHref}>Connect GitHub on Outship</a> to add your private contribution counts.
-        </p>
+        <p className="wr-rankslot__copy">Every builder is measured with this same formula.</p>
+        <DepthLine depth={depth} className="wr-rankslot__copy" />
       </div>
       <DataNote stats={stats} />
     </Reveal>
@@ -262,12 +278,14 @@ export function FinalCardSlide({
   breakdown,
   persona,
   rank,
+  depth,
   downloadHref,
 }: {
   stats: WrapStats;
   breakdown: ScoreBreakdown;
   persona: Persona | null;
   rank: RankView | null;
+  depth: Depth;
   downloadHref: string;
 }) {
   return (
@@ -287,6 +305,7 @@ export function FinalCardSlide({
         </button>
       </div>
       <p className="wr-final__pending">Share and Challenge are built in Stage 6.</p>
+      <DepthLine depth={depth} className="wr-final__pending" />
       {persona && <p className="wr-final__why">{persona.name}, because {persona.because}.</p>}
       <DataNote stats={stats} />
     </Reveal>

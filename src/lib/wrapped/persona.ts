@@ -24,10 +24,16 @@ const n = (value: number) => value.toLocaleString("en-US");
 export function personaFor(stats: WrapStats): Persona | null {
   const shipped = (stats.releases?.count ?? 0) + (stats.pullRequestsMerged ?? 0);
   if (shipped >= PERSONA_RULES.relentlessShipper.minShipped) {
+    const releases = stats.releases?.count ?? 0;
+    const merged = stats.pullRequestsMerged ?? 0;
+    const parts = [
+      releases > 0 ? `shipped ${n(releases)}${stats.releases?.atLeast ? "+" : ""} release${releases === 1 ? "" : "s"}` : null,
+      merged > 0 ? `merged ${n(merged)} pull request${merged === 1 ? "" : "s"}` : null,
+    ].filter((part): part is string => part !== null);
     return {
       id: "relentless-shipper",
       name: "The Relentless Shipper",
-      because: `you shipped ${n(shipped)} releases and merged pull requests`,
+      because: `you ${parts.join(" and ")}`,
     };
   }
 

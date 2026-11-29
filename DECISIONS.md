@@ -5,6 +5,45 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-29 — Depth: signed in gets depth, signed out gets "connect GitHub"
+- Decision:
+  - **Signed in and viewing your own wrap:** you see the deeper version, built with your own GitHub token, labelled "Includes your private contribution counts. Counts only, never repo names."
+  - **Not signed in:** the score slide and the card show "Most of your work is private? For deeper results, connect GitHub".
+  - **After sign-in from a Wrapped page:** the builder returns to that same wrap, and the deeper rebuild finishes before the redirect, so it's what they see.
+  - **Your own wrap still built from public data** (it was made before you connected): "Refresh with GitHub".
+  - **Someone else's deepened wrap:** labelled that it includes private counts its owner added.
+- Decided by: Mojeeb (2026-11-29: "If they are logged in to outship, it should do depth for them and if they are not it should show the for depth results, connect GitHub")
+- Why: real data only, with a clear, honest path to a fuller rank.
+- Rejected: storing GitHub tokens for silent refreshes (tokens are used once and dropped).
+- Evidence: `src/lib/wrapped/depth.ts` and `__tests__/depth.test.ts`; login and callback routes; `DepthLine` in `slides.tsx`.
+- Defensible to: users / regulators — depth only ever comes from the person's own sign-in, and private work is shown as counts, never names. Sign-in only returns to same-site Wrapped paths (no open redirect).
+- Revisit when: Wrapped moves to wrapped.outship.dev; the allowed return paths move with it.
+
+## 2026-11-29 — The full story (Stage 5)
+- Decision: ten slides in Paper, in the spec's order: cold open, numbers, consistency, shipped, languages, projects, persona, score and rank, challenge, card. Any slide without real data is skipped.
+  - Auto-advance runs 6–12 s per slide; the challenge and the card wait for the user.
+  - Tap the right 70% of the screen, swipe left or press → to go forward. Tap the left 30%, swipe right or press ← to go back.
+  - Space or the button pauses. Skip to card, Back, Next and Close are always shown, each at least 44 px.
+  - With reduced motion, nothing advances on its own, and progress is shown statically.
+  - Project lines use each repository's own description, so no AI is involved (AI lines stay off in v1).
+  - The challenge slide opens the friend's wrap until head-to-head ships in Stage 6.
+- Decided by: Mojeeb (spec §5 and §6, "Now, let's go"); implementation details by agent.
+- Evidence: `src/components/wrapped/story-player.tsx`, `story-slides.tsx`, `build-story.tsx`, `/review-2026/story`.
+- Defensible to: users — every slide states its data window, and nothing advances against a reduced-motion preference.
+- Revisit when: Stage 6 head-to-head replaces the challenge target.
+
+## 2026-11-29 — Privacy policy: Outship Wrapped section
+- Decision: `/privacy` now describes Wrapped:
+  - which public GitHub data is read;
+  - that private work appears only as the count GitHub shows;
+  - what is stored per username and year, and the daily refresh that stops after the year ends;
+  - live ranks, the unclaimed label, the one-time use of the sign-in token, IP-based rate limiting, aggregate-only funnel counts, and hide or delete on request without an account.
+- Decided by: Mojeeb ("/privacy approved")
+- Why: the policy must match actual data handling before wraps are stored.
+- Evidence: `src/app/privacy/page.tsx` (updated November 29, 2026).
+- Defensible to: regulators (Nigeria Data Protection Act) — public data only, published purpose, and removal on request.
+- Revisit when: Stage 6 adds public wrap pages, sign-in hiding and the head-to-head.
+
 ## 2026-11-29 — Wrapped tiers: Legendary, Epic, Rare, Rising
 - Decision: tiers come from the overall percentile: **Legendary** top 1%, **Epic** top 5%, **Rare** top 20%, **Rising** everyone else. Tiers appear once the overall pool has 500 eligible wraps.
 - Decided by: Mojeeb (go-ahead on the proposal, 2026-11-29: "Continue cooking")
