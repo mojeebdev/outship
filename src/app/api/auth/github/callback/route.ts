@@ -8,6 +8,7 @@ import { builderWelcomeEmail } from "@/lib/email/templates";
 import { REF_COOKIE, validRef } from "@/lib/invites";
 import { SIGNUP_SOURCE_COOKIE, logAiSignup, validAiSource } from "@/lib/ai-referral";
 import { importContributionHistory, shouldSyncHistory } from "@/lib/history";
+import { refreshSignedInWrap } from "@/lib/wrapped/load";
 
 export const dynamic = "force-dynamic";
 
@@ -190,6 +191,16 @@ async function signIn(request: Request) {
       ),
     );
   }
+
+  // Outship Wrapped: their wrap with their own token, so it can include the
+  // private contribution counts GitHub shows them (counts only, never repo
+  // names), and claim it. Off the redirect's critical path; the token is used
+  // for this one call and dropped.
+  ctx.waitUntil(
+    refreshSignedInWrap(env.DB, builder.githubLogin, tokenData.access_token).catch((error) =>
+      console.warn("wrapped refresh failed", error),
+    ),
+  );
 
   // First sign-in with a known email: welcome them, once. Claiming welcomedAt
   // before sending means two simultaneous sign-ins can't both send it, and

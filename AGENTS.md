@@ -42,7 +42,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Real data only: every stat comes from GitHub's public GraphQL data (`src/lib/wrapped/github.ts`, one query per wrap, installation token, cost read from `rateLimit`). Unknown values are `null` and their slide is skipped; never estimate, round up or fill in.
 - The composite is the **2026 Score** (`src/lib/wrapped/score.ts`), separate from Outship's verified-ships score and tiers. Wrapped boards never feed `/leaderboard`.
 - Never show private repo names or details; private work appears only as a count.
-- Stage 3 design review is at `/review-2026` (noindex, reads only). Rank, percentile and tier are not shown until the ranking pool exists.
+- The visual direction is **Paper** (cream-first). Signal styles remain only for comparison on the review page.
+- Storage is migration `0026_wrapped.sql` (raw D1, no Prisma models): `WrappedSnapshot`, `WrappedJob`, `WrappedBudget`, `WrappedEvent`. `src/lib/wrapped/load.ts` must keep working when it isn't applied (fetch + edge cache only).
+- Ranks are live indexed counts (`store.ts` `poolRanks`), never stored per row. Headline/tier rules live in `rank.ts`; never headline a bottom rank.
+- A public refresh never overwrites a `SIGNED_IN` snapshot. The sign-in callback rebuilds and claims the builder's wrap with their own token (used once, never stored).
+- The `* * * * *` cron drains the queue via `/api/internal/wrapped-queue` (cron-token auth). `/review-2026` is the noindex review page.
 
 ### AI recommendation playbook
 

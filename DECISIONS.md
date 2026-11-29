@@ -5,6 +5,77 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-29 — Wrapped tiers: Legendary, Epic, Rare, Rising
+- Decision: tiers come from the overall percentile: **Legendary** top 1%, **Epic** top 5%, **Rare** top 20%, **Rising** everyone else. Tiers appear once the overall pool has 500 eligible wraps.
+- Decided by: Mojeeb (go-ahead on the proposal, 2026-11-29: "Continue cooking")
+- Why: rarity names read as collectible, so every tier is worth posting. They don't collide with Outship's deckhand → admiral tiers.
+- Rejected: Outship's existing tier names (they measure verified ships, not a year on GitHub).
+- Evidence: `src/lib/wrapped/rank.ts` (`WRAPPED_TIERS`), tests in `src/lib/wrapped/__tests__/ranking.test.ts`.
+- Defensible to: users — the thresholds are published, and a tier is a reading of the true percentile, nothing more.
+- Revisit when: the pool passes 5,000 wraps and the share rate per tier is known.
+
+## 2026-11-29 — Honest rank headlines and minimum pool sizes
+- Decision:
+  - A percentile is shown only when its pool has at least 500 eligible wraps overall, or 50 for a language. Below that, position only, with "so far" ("#12 of 37 builders on Outship so far").
+  - The headline is the best true rank (overall or top language).
+  - A percentile is headlined only inside the top 20%, and a small-pool position only inside the top half.
+  - Everyone else is **Rising**, and the slide leads with their personal bests (longest streak, best month). Nobody is shown a "bottom X%".
+  - Copy always says "on Outship", never "of all GitHub developers".
+  - Equal scores share a position.
+  - The countdown shows only the steps the builder actually passed (Top 50% → 20% → 10% → 5%).
+- Decided by: Mojeeb (spec §4.4), with the 20% and top-half cut-offs proposed by agent and given the go-ahead.
+- Why: everyone gets something true worth posting.
+- Rejected: always showing the percentile (bottom ranks get screenshotted for the wrong reasons).
+- Evidence: `src/lib/wrapped/rank.ts`, `src/lib/wrapped/copy.ts` (`rankSummary`), ranking tests.
+- Defensible to: users / media — every rank shown is exactly true; the only choice made is which true rank to lead with.
+- Revisit when: language pools pass 50.
+
+## 2026-11-29 — Live ranks instead of a 15-minute recompute
+- Decision: rank is computed live as 1 + the number of eligible wraps scoring higher. It's read from indexed D1 counts on each page view, not stored per row or recomputed by a 15-minute cron.
+- Decided by: agent (implementation), consistent with Mojeeb's earlier preference for counts that update immediately.
+- Why: it's always current, there are no per-row rank writes (D1 write load stays flat under a spike), and the indexes keep reads cheap.
+- Rejected: recomputing every 15 minutes (stale, and a write per wrap per run).
+- Evidence: `src/lib/wrapped/store.ts` (`poolRanks`), migration 0026 indexes.
+- Defensible to: users — the rank you see is the rank right now.
+- Revisit when: D1 read latency on rank queries passes 50 ms at p95.
+
+## 2026-11-29 — Anti-gaming: the automated-commit pattern
+- Decision: a wrap is held out of the rankings ("unranked: under review"), but still generated and shown, when **all** of the following hold:
+  - it has at least 30 active days;
+  - it was active on at least 90% of days;
+  - at least 80% of active days had the same contribution count;
+  - at least 90% of public commit contributions went to one repo.
+
+  Forks never count. Bots and organisations are refused. Daily contributions above 50 don't score.
+- Decided by: Mojeeb (spec §4.4), with thresholds proposed by agent.
+- Why: it catches scripted daily commits without touching genuinely consistent builders.
+- Rejected: silent score penalties (opaque and unfair).
+- Evidence: `src/lib/wrapped/eligibility.ts`, ranking tests (the flagged, varied-count and spread-across-repos cases).
+- Defensible to: users — the rule is published, the wrap is never hidden, and a flag is reviewable.
+- Revisit when: the first flagged wraps are reviewed by hand.
+
+## 2026-11-29 — The waiting line and "skip the line" wording
+- Decision: when GitHub's hourly budget for the App falls below 500 points, new public wraps join a queue with a real position (D1 `WrappedJob`). A once-a-minute cron works through the queue while more than 200 points remain. Wording:
+  - "You're #N in line. GitHub limits how fast anyone can read its public data, so wraps take turns. Refresh this page to check your place."
+  - "Skip the line: sign in with GitHub. Your wrap then uses your own GitHub allowance."
+
+  No time estimates are shown.
+- Decided by: Mojeeb (go-ahead on the proposal, 2026-11-29)
+- Why: a real position is honest. Signing in moves the work onto the builder's own budget without breaching GitHub's terms.
+- Rejected: Cloudflare Queues (a new product to configure, and position isn't knowable there); a time estimate (the budget resets hourly, so any estimate would be a guess).
+- Evidence: `src/lib/wrapped/load.ts`, `src/lib/wrapped/store.ts`, `src/app/api/internal/wrapped-queue/route.ts`, `worker.js`.
+- Defensible to: users / GitHub — one App, its published limits, and nobody is told a wait time we can't keep.
+- Revisit when: real GraphQL cost per wrap is known from the logs.
+
+## 2026-11-29 — Signed-in wraps
+- Decision: at every sign-in, the builder's wrap is rebuilt with their own GitHub token, then claimed. A later public refresh never replaces a signed-in wrap, because it would drop counts only their token can see. Private work appears only as counts. Private repo names are filtered out before anything is stored.
+- Decided by: Mojeeb (2026-11-29: connect GitHub for depth and a higher, real rank)
+- Why: 100% real data and an honest route up the rank.
+- Rejected: storing the user's token for later refreshes (it's used for one call and dropped).
+- Evidence: `src/app/api/auth/github/callback/route.ts`, `src/lib/wrapped/load.ts` (`refreshSignedInWrap`), store tests.
+- Defensible to: users / regulators — the token is used once at their request, and nothing private is published by name.
+- Revisit when: signed-in wraps go stale in December (offer a "refresh" button that asks them to sign in again).
+
 ## 2026-11-29 — Wrapped visual direction: Paper (cream-first)
 - Decision: Outship Wrapped uses **Paper**: Outship's cream `#F5F5F0` page, black type, Base Blue `#0000FF` accents and the Base Blue collectible card. The story, the cards and the preview images are all built in Paper. Signal (dark-first) is not used.
 - Decided by: Mojeeb ("Paper (cream). It looks sleek")

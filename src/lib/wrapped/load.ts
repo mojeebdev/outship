@@ -1,22 +1,46 @@
-// Server side of a wrap: choose the App installation, rate-limit the caller,
-// serve from the edge cache when we can, otherwise ask GitHub once.
-// Nothing here is stored in D1 yet: the review page (Stage 3) only reads.
+// Server side of a wrap. In order:
+//   1. a stored snapshot that's still fresh (D1, migration 0026);
+//   2. if GitHub's hourly budget is low, a real place in the queue;
+//   3. otherwise one GitHub query, stored as the new snapshot.
+// If GitHub fails and an older snapshot exists, that one is served (with its
+// date) rather than an error. If migration 0026 hasn't been applied yet,
+// storage is skipped and wraps are simply fetched and edge-cached.
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 import { adminLogins } from "@/lib/admin-logins";
 import { getDb } from "@/lib/db";
 import { clientIdentifier, consumeRateLimit } from "@/lib/rate-limit";
-import { fetchWrapData, normalizeLogin, resolveInstallationId, type FetchFailure } from "./github";
+import { fetchWrapData, fetchWrapWithToken, normalizeLogin, resolveInstallationId, type FetchFailure, type FetchSuccess } from "./github";
 import { buildStats, type WrapStats } from "./metrics";
+import { rankView, type RankView } from "./rank";
+import {
+  QUEUE_BELOW_POINTS,
+  QUEUE_RESERVE_POINTS,
+  claimSnapshots,
+  countEvent,
+  enqueue,
+  finishJob,
+  getSnapshot,
+  isFresh,
+  nextJobs,
+  poolRanks,
+  queuePosition,
+  recordBudget,
+  remainingBudget,
+  saveSnapshot,
+  type Snapshot,
+} from "./store";
 
 export const WRAP_YEAR = 2026;
-/** A wrap is fetched from GitHub at most this often per handle. */
 const CACHE_TTL_SECONDS = 3_600;
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const OWNER_ACCOUNTS = ["blindspotlab-limited"];
 
-export type WrapResult = { ok: true; stats: WrapStats; cached: boolean } | FetchFailure;
+export type WrapResult =
+  | { ok: true; stats: WrapStats; snapshot: Snapshot | null; cached: boolean }
+  | { ok: false; reason: "queued"; position: number }
+  | FetchFailure;
 
 type CacheLike = { match(request: Request): Promise<Response | undefined>; put(request: Request, response: Response): Promise<void> };
 function edgeCache(): CacheLike | null {
@@ -38,21 +62,64 @@ async function installationLookup(admins: string[]): Promise<number | null> {
   return match?.id ?? null;
 }
 
+/** Runs a storage call, or gives `fallback` if D1 or migration 0026 isn't there. */
+async function stored<T>(work: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    console.warn("wrapped: storage unavailable", error instanceof Error ? error.message : error);
+    return fallback;
+  }
+}
+
+async function publicFetch(login: string, year: number): Promise<FetchSuccess | FetchFailure> {
+  const { env } = await getCloudflareContext({ async: true });
+  const installationId = await resolveInstallationId(env.WRAPPED_GITHUB_INSTALLATION_ID, () =>
+    installationLookup(adminLogins(env.ADMIN_GITHUB_LOGINS)).catch(() => null),
+  );
+  return fetchWrapData(login, year, installationId, { appId: env.GITHUB_APP_ID, privateKey: env.GITHUB_APP_PRIVATE_KEY });
+}
+
+/** Fetch, build and store one public wrap. Shared by page loads and the queue. */
+async function generate(db: D1Database, login: string, year: number): Promise<{ ok: true; stats: WrapStats; snapshot: Snapshot | null } | FetchFailure> {
+  const started = Date.now();
+  const fetched = await publicFetch(login, year);
+  if (!fetched.ok) return fetched;
+  await stored(() => recordBudget(db, fetched.remaining, fetched.resetAt), undefined);
+  const stats = buildStats(fetched.json, year);
+  if (!stats) return { ok: false, reason: "unavailable" };
+  const snapshot = await stored(() => saveSnapshot(db, stats, { source: "PUBLIC", cost: fetched.cost }), null);
+  await stored(() => countEvent(db, "generate"), undefined);
+  console.log(`wrapped: built ${stats.login} in ${Date.now() - started}ms, cost ${fetched.cost}`);
+  return { ok: true, stats: snapshot?.stats ?? stats, snapshot };
+}
+
 /**
- * The year's stats for one handle. `request` identifies the caller for the
- * rate limit; cache hits don't count against it.
+ * The year's wrap for one handle. `request` identifies the caller for the
+ * per-IP limit; stored and cached wraps don't count against it.
  */
 export async function loadWrap(rawHandle: string, request: Request | null, year = WRAP_YEAR): Promise<WrapResult> {
   const login = normalizeLogin(rawHandle);
   if (!login) return { ok: false, reason: "invalid" };
+  const { env } = await getCloudflareContext({ async: true });
+  const db = env.DB;
+
+  const existing = await stored(() => getSnapshot(db, login, year), null);
+  if (existing && isFresh(existing)) return { ok: true, stats: existing.stats, snapshot: existing, cached: true };
 
   const cache = edgeCache();
-  try {
-    const hit = await cache?.match(cacheKey(login, year));
-    if (hit) return { ok: true, stats: (await hit.json()) as WrapStats, cached: true };
-  } catch {
-    // A cache miss is never a reason to fail.
+  if (!existing) {
+    try {
+      const hit = await cache?.match(cacheKey(login, year));
+      if (hit) return { ok: true, stats: (await hit.json()) as WrapStats, snapshot: null, cached: true };
+    } catch {
+      // A cache miss is never a reason to fail.
+    }
   }
+
+  // Already waiting in line: say where, don't jump it.
+  const waiting = await stored(() => queuePosition(db, login, year), null);
+  if (waiting !== null) return { ok: false, reason: "queued", position: waiting };
 
   if (request) {
     const verdict = await consumeRateLimit(clientIdentifier(request), "wrapped", [
@@ -62,29 +129,87 @@ export async function loadWrap(rawHandle: string, request: Request | null, year 
     if (!verdict.allowed) return { ok: false, reason: "rate_limited" };
   }
 
-  const { env } = await getCloudflareContext({ async: true });
-  const installationId = await resolveInstallationId(env.WRAPPED_GITHUB_INSTALLATION_ID, () =>
-    installationLookup(adminLogins(env.ADMIN_GITHUB_LOGINS)).catch(() => null),
-  );
-  const started = Date.now();
-  const fetched = await fetchWrapData(login, year, installationId, {
-    appId: env.GITHUB_APP_ID,
-    privateKey: env.GITHUB_APP_PRIVATE_KEY,
-  });
-  if (!fetched.ok) return fetched;
-  const stats = buildStats(fetched.json, year);
-  if (!stats) return { ok: false, reason: "unavailable" };
-  console.log(`wrapped: built ${stats.login} in ${Date.now() - started}ms`);
-
-  try {
-    await cache?.put(
-      cacheKey(login, year),
-      new Response(JSON.stringify(stats), {
-        headers: { "content-type": "application/json", "cache-control": `max-age=${CACHE_TTL_SECONDS}` },
-      }),
-    );
-  } catch {
-    // Uncached is fine.
+  const budget = await stored(() => remainingBudget(db), null);
+  if (budget !== null && budget < QUEUE_BELOW_POINTS) {
+    if (existing) return { ok: true, stats: existing.stats, snapshot: existing, cached: true };
+    const position = await stored(() => enqueue(db, login, year), null);
+    if (position !== null) return { ok: false, reason: "queued", position };
   }
-  return { ok: true, stats, cached: false };
+
+  const result = await generate(db, login, year);
+  if (!result.ok) {
+    if (existing) return { ok: true, stats: existing.stats, snapshot: existing, cached: true };
+    if (result.reason === "rate_limited") {
+      const position = await stored(() => enqueue(db, login, year), null);
+      if (position !== null) return { ok: false, reason: "queued", position };
+    }
+    return result;
+  }
+
+  if (!result.snapshot) {
+    try {
+      await cache?.put(
+        cacheKey(login, year),
+        new Response(JSON.stringify(result.stats), {
+          headers: { "content-type": "application/json", "cache-control": `max-age=${CACHE_TTL_SECONDS}` },
+        }),
+      );
+    } catch {
+      // Uncached is fine.
+    }
+  }
+  return { ok: true, stats: result.stats, snapshot: result.snapshot, cached: false };
+}
+
+/** Live rank for a stored wrap, or null if it isn't stored (or storage isn't there yet). */
+export async function loadRank(snapshot: Snapshot | null): Promise<RankView | null> {
+  if (!snapshot) return null;
+  const { env } = await getCloudflareContext({ async: true });
+  return stored(async () => rankView(await poolRanks(env.DB, snapshot), snapshot.eligible), null);
+}
+
+/**
+ * Works through the queue while GitHub's budget allows. Run by the
+ * once-a-minute cron (worker.js → /api/internal/wrapped-queue).
+ */
+export async function drainQueue(db: D1Database, { max = 30 }: { max?: number } = {}) {
+  const summary = { processed: 0, failed: 0, waiting: false };
+  for (const job of await nextJobs(db, max)) {
+    const budget = await remainingBudget(db);
+    if (budget !== null && budget < QUEUE_RESERVE_POINTS) {
+      summary.waiting = true;
+      break;
+    }
+    const result = await generate(db, job.login, job.year);
+    if (result.ok) {
+      await finishJob(db, job.id, { ok: true });
+      summary.processed++;
+    } else if (result.reason === "rate_limited") {
+      summary.waiting = true;
+      break;
+    } else {
+      // Not found, an organisation, a bot: nothing to retry.
+      const final = result.reason !== "unavailable" || job.attempts + 1 >= 3;
+      await finishJob(db, job.id, { ok: false, error: result.reason, final });
+      summary.failed++;
+    }
+  }
+  return summary;
+}
+
+/**
+ * At sign-in: the builder's wrap with their own token, so it includes the
+ * private contribution counts GitHub shows them (counts only, never repo
+ * names), and it's claimed. Runs in waitUntil; the token is used for this one
+ * call and dropped.
+ */
+export async function refreshSignedInWrap(db: D1Database, login: string, accessToken: string, year = WRAP_YEAR): Promise<boolean> {
+  await stored(() => claimSnapshots(db, login), undefined);
+  const fetched = await fetchWrapWithToken(login, year, accessToken);
+  if (!fetched.ok) return false;
+  const stats = buildStats(fetched.json, year);
+  if (!stats) return false;
+  const snapshot = await stored(() => saveSnapshot(db, stats, { source: "SIGNED_IN", cost: fetched.cost, claimed: true }), null);
+  if (snapshot) await stored(() => countEvent(db, "claim"), undefined);
+  return snapshot !== null;
 }

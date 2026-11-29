@@ -1,0 +1,248 @@
+// Wrapped's D1 storage (migration 0026): snapshots, live ranks, the queue,
+// GitHub's budget and funnel counts. Plain D1 statements, like history.ts.
+// Every function takes the D1 binding, so tests run against SQLite built
+// from the real migrations.
+
+import { eligibility } from "./eligibility";
+import type { WrapStats } from "./metrics";
+import { personaFor } from "./persona";
+import type { PoolRank } from "./rank";
+import { scoreYear } from "./score";
+
+const HOUR_MS = 3_600_000;
+/** A wrap is refreshed from GitHub at most this often. */
+export const SNAPSHOT_MAX_AGE_MS = 24 * HOUR_MS;
+/** Below this many GraphQL points left, new public wraps wait in line. */
+export const QUEUE_BELOW_POINTS = 500;
+/** The queue worker keeps this many points in reserve for signed-in users and retries. */
+export const QUEUE_RESERVE_POINTS = 200;
+
+export type Source = "PUBLIC" | "SIGNED_IN";
+
+export type Snapshot = {
+  login: string;
+  year: number;
+  displayLogin: string;
+  stats: WrapStats;
+  score: number;
+  language: string | null;
+  personaId: string | null;
+  eligible: boolean;
+  reviewReason: string | null;
+  source: Source;
+  claimed: boolean;
+  hidden: boolean;
+  generatedAt: Date;
+};
+
+type Row = {
+  login: string;
+  year: number;
+  displayLogin: string;
+  stats: string;
+  score: number;
+  language: string | null;
+  personaId: string | null;
+  eligible: number;
+  reviewReason: string | null;
+  source: Source;
+  claimed: number;
+  hidden: number;
+  generatedAt: string;
+};
+
+function fromRow(row: Row): Snapshot {
+  return {
+    login: row.login,
+    year: Number(row.year),
+    displayLogin: row.displayLogin,
+    stats: JSON.parse(row.stats) as WrapStats,
+    score: Number(row.score),
+    language: row.language,
+    personaId: row.personaId,
+    eligible: Number(row.eligible) === 1,
+    reviewReason: row.reviewReason,
+    source: row.source,
+    claimed: Number(row.claimed) === 1,
+    hidden: Number(row.hidden) === 1,
+    generatedAt: new Date(row.generatedAt),
+  };
+}
+
+/** Is this snapshot still good, or should GitHub be asked again? A finished year never refreshes. */
+export function isFresh(snapshot: Pick<Snapshot, "generatedAt" | "year">, now = new Date()): boolean {
+  const yearEnded = Date.UTC(snapshot.year + 1, 0, 1);
+  if (snapshot.generatedAt.getTime() >= yearEnded) return true;
+  return now.getTime() - snapshot.generatedAt.getTime() < SNAPSHOT_MAX_AGE_MS;
+}
+
+export async function getSnapshot(db: D1Database, login: string, year: number): Promise<Snapshot | null> {
+  const row = await db
+    .prepare(`SELECT * FROM "WrappedSnapshot" WHERE "login" = ? AND "year" = ?`)
+    .bind(login.toLowerCase(), year)
+    .first<Row>();
+  return row ? fromRow(row) : null;
+}
+
+/**
+ * Stores a wrap. A public refresh never replaces a signed-in wrap: that one
+ * holds private contribution counts only the builder's own token can see,
+ * and it's refreshed when they sign in again. Claimed and hidden are kept.
+ */
+export async function saveSnapshot(
+  db: D1Database,
+  stats: WrapStats,
+  { source, cost = null, claimed = false, now = new Date() }: { source: Source; cost?: number | null; claimed?: boolean; now?: Date },
+): Promise<Snapshot> {
+  const { score } = scoreYear(stats);
+  const verdict = eligibility(stats);
+  const login = stats.login.toLowerCase();
+  const language = stats.languages[0]?.name ?? null;
+  await db
+    .prepare(
+      `INSERT INTO "WrappedSnapshot" ("login", "year", "displayLogin", "stats", "score", "language", "personaId", "eligible",
+         "reviewReason", "source", "claimed", "graphqlCost", "generatedAt")
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT ("login", "year") DO UPDATE SET
+         "displayLogin" = excluded."displayLogin", "stats" = excluded."stats", "score" = excluded."score",
+         "language" = excluded."language", "personaId" = excluded."personaId", "eligible" = excluded."eligible",
+         "reviewReason" = excluded."reviewReason", "source" = excluded."source",
+         "claimed" = MAX("WrappedSnapshot"."claimed", excluded."claimed"),
+         "graphqlCost" = excluded."graphqlCost", "generatedAt" = excluded."generatedAt"
+       WHERE excluded."source" = 'SIGNED_IN' OR "WrappedSnapshot"."source" = 'PUBLIC'`,
+    )
+    .bind(
+      login,
+      stats.year,
+      stats.login,
+      JSON.stringify(stats),
+      score,
+      language,
+      personaFor(stats)?.id ?? null,
+      verdict.eligible ? 1 : 0,
+      verdict.eligible ? null : verdict.reason,
+      source,
+      claimed ? 1 : 0,
+      cost,
+      now.toISOString(),
+    )
+    .run();
+  return (await getSnapshot(db, login, stats.year))!;
+}
+
+/** Marks a builder's wraps as claimed (they signed in). */
+export async function claimSnapshots(db: D1Database, login: string): Promise<void> {
+  await db.prepare(`UPDATE "WrappedSnapshot" SET "claimed" = 1 WHERE "login" = ?`).bind(login.toLowerCase()).run();
+}
+
+const count = async (statement: D1PreparedStatement) => Number((await statement.first<{ n: number }>())?.n ?? 0);
+
+/** Live ranks: the overall pool and the builder's top-language pool. Ineligible wraps aren't in any pool. */
+export async function poolRanks(
+  db: D1Database,
+  snapshot: Pick<Snapshot, "year" | "score" | "language">,
+): Promise<{ global: PoolRank; language: PoolRank | null }> {
+  const where = `"year" = ? AND "eligible" = 1`;
+  const [size, above] = await Promise.all([
+    count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where}`).bind(snapshot.year)),
+    count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where} AND "score" > ?`).bind(snapshot.year, snapshot.score)),
+  ]);
+  const global: PoolRank = { kind: "global", position: above + 1, size };
+  if (!snapshot.language) return { global, language: null };
+  const [languageSize, languageAbove] = await Promise.all([
+    count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where} AND "language" = ?`).bind(snapshot.year, snapshot.language)),
+    count(
+      db
+        .prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where} AND "language" = ? AND "score" > ?`)
+        .bind(snapshot.year, snapshot.language, snapshot.score),
+    ),
+  ]);
+  return { global, language: { kind: "language", language: snapshot.language, position: languageAbove + 1, size: languageSize } };
+}
+
+/** Builders wrapped so far this year: a real count of stored wraps, for the landing page. */
+export async function wrappedCount(db: D1Database, year: number): Promise<number> {
+  return count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE "year" = ?`).bind(year));
+}
+
+// ── GitHub's budget ──────────────────────────────────────────────────────────
+
+export async function recordBudget(db: D1Database, remaining: number | null, resetAt: string | null): Promise<void> {
+  if (remaining === null || !resetAt) return;
+  await db
+    .prepare(
+      `INSERT INTO "WrappedBudget" ("id", "remaining", "resetAt", "updatedAt") VALUES (1, ?, ?, ?)
+       ON CONFLICT ("id") DO UPDATE SET "remaining" = excluded."remaining", "resetAt" = excluded."resetAt", "updatedAt" = excluded."updatedAt"`,
+    )
+    .bind(remaining, resetAt, new Date().toISOString())
+    .run();
+}
+
+/** Points GitHub last said were left, or null if unknown or the hour has since reset. */
+export async function remainingBudget(db: D1Database, now = new Date()): Promise<number | null> {
+  const row = await db.prepare(`SELECT "remaining", "resetAt" FROM "WrappedBudget" WHERE "id" = 1`).first<{ remaining: number; resetAt: string }>();
+  if (!row || Date.parse(row.resetAt) <= now.getTime()) return null;
+  return Number(row.remaining);
+}
+
+// ── the queue ────────────────────────────────────────────────────────────────
+
+/** Puts a login in line (once) and returns its real position: 1 is next. */
+export async function enqueue(db: D1Database, login: string, year: number): Promise<number> {
+  const key = login.toLowerCase();
+  await db
+    .prepare(`INSERT INTO "WrappedJob" ("login", "year") VALUES (?, ?) ON CONFLICT DO NOTHING`)
+    .bind(key, year)
+    .run();
+  return (await queuePosition(db, key, year)) ?? 1;
+}
+
+export async function queuePosition(db: D1Database, login: string, year: number): Promise<number | null> {
+  const job = await db
+    .prepare(`SELECT "id" FROM "WrappedJob" WHERE "login" = ? AND "year" = ? AND "status" = 'PENDING'`)
+    .bind(login.toLowerCase(), year)
+    .first<{ id: number }>();
+  if (!job) return null;
+  return count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedJob" WHERE "status" = 'PENDING' AND "id" <= ?`).bind(job.id));
+}
+
+export async function queueDepth(db: D1Database): Promise<number> {
+  return count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedJob" WHERE "status" = 'PENDING'`));
+}
+
+export async function nextJobs(db: D1Database, limit: number): Promise<{ id: number; login: string; year: number; attempts: number }[]> {
+  const { results } = await db
+    .prepare(`SELECT "id", "login", "year", "attempts" FROM "WrappedJob" WHERE "status" = 'PENDING' ORDER BY "id" LIMIT ?`)
+    .bind(limit)
+    .all<{ id: number; login: string; year: number; attempts: number }>();
+  return results.map((job) => ({ ...job, id: Number(job.id), year: Number(job.year), attempts: Number(job.attempts) }));
+}
+
+/** Done, failed for good (after three tries), or back in line for another try. */
+export async function finishJob(db: D1Database, id: number, outcome: { ok: true } | { ok: false; error: string; final: boolean }): Promise<void> {
+  const status = outcome.ok ? "DONE" : outcome.final ? "FAILED" : "PENDING";
+  await db
+    .prepare(`UPDATE "WrappedJob" SET "status" = ?, "attempts" = "attempts" + 1, "error" = ?, "updatedAt" = ? WHERE "id" = ?`)
+    .bind(status, outcome.ok ? null : outcome.error, new Date().toISOString(), id)
+    .run();
+}
+
+// ── funnel counts ────────────────────────────────────────────────────────────
+
+export const FUNNEL_EVENTS = ["landing", "generate", "story_complete", "rank_reached", "share", "referred_visit", "referred_wrap", "claim"] as const;
+export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
+
+/** One more of an event today (UTC). Aggregate only: nothing about who. */
+export async function countEvent(
+  db: D1Database,
+  event: FunnelEvent,
+  { channel = "", tier = "", now = new Date() }: { channel?: string; tier?: string; now?: Date } = {},
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO "WrappedEvent" ("day", "event", "channel", "tier", "count") VALUES (?, ?, ?, ?, 1)
+       ON CONFLICT ("day", "event", "channel", "tier") DO UPDATE SET "count" = "count" + 1`,
+    )
+    .bind(now.toISOString().slice(0, 10), event, channel.slice(0, 32), tier.slice(0, 32))
+    .run();
+}

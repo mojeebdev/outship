@@ -29,6 +29,8 @@ const MONTHLY_CHALLENGE = "10 0 1 * *";
 // Every 10 minutes, so the install reminder lands 30 to 40 minutes after sign-in.
 const INSTALL_REMINDER = "*/10 * * * *";
 const BACKFILL = "*/2 * * * *";
+// Every minute: Outship Wrapped's waiting line (src/lib/wrapped/load.ts drainQueue).
+const WRAPPED_QUEUE = "* * * * *";
 
 // MTA-STS (RFC 8461) for mail.outship.dev, whose mail is hosted by Zoho.
 // Sending servers fetch this over HTTPS and then refuse to deliver to any MX
@@ -84,7 +86,18 @@ const worker = {
   },
 
   async scheduled(controller, env, ctx) {
-    if (controller.cron === BACKFILL) {
+    if (controller.cron === WRAPPED_QUEUE) {
+      const response = await nextHandler.fetch(
+        new Request("https://outship.dev/api/internal/wrapped-queue", {
+          method: "POST",
+          headers: { [CRON_HEADER]: await cronToken(env.SESSION_SECRET) },
+        }),
+        env,
+        ctx,
+      );
+      const body = await response.text();
+      if (!body.includes('"depth":0')) console.log(`wrapped-queue: ${response.status} ${body}`);
+    } else if (controller.cron === BACKFILL) {
       // Runs through the Next route so it shares the app's database client
       // and helpers. An in-process call: the request never leaves the Worker.
       const response = await nextHandler.fetch(

@@ -165,7 +165,10 @@
 .wr-bars__detail { margin-top: 0.8cqmin; font-size: 2.8cqmin; color: var(--wr-muted); }
 
 .wr-rankslot { padding: 3.6cqmin; border-radius: 2.4cqmin; background: var(--wr-panel); border: 1px solid var(--wr-line); }
-.wr-rankslot__title { font-size: 4cqmin; font-weight: 500; }
+.wr-rankslot__title { font-size: 4.6cqmin; font-weight: 500; letter-spacing: -0.01em; }
+.wr-rankslot__countdown { display: flex; flex-wrap: wrap; gap: 2cqmin; font-size: 3.2cqmin; color: var(--wr-muted); }
+.wr-rankslot__countdown span { text-decoration: line-through; text-decoration-color: var(--wr-graphic); }
+.wr-rankslot__line { margin-top: 0.8cqmin; font-size: 3.2cqmin; }
 .wr-rankslot__copy { margin-top: 1.2cqmin; font-size: 3cqmin; line-height: 1.4; color: var(--wr-muted); }
 .wr-rankslot__copy a { color: var(--wr-link); text-decoration: underline; text-underline-offset: 0.3em; }
 
@@ -175,7 +178,9 @@
   .wr-score__hero { align-self: center; }
   .wr-bars { grid-row: 2 / 4; grid-column: 2; align-self: center; }
   .wr-rankslot { grid-column: 1; }
-  .wr-score__number { font-size: 40cqmin; }
+  .wr-score__number { font-size: 30cqmin; }
+  .wr-score .wr-rankslot { padding: 2.6cqmin; }
+  .wr-score .wr-rankslot__copy { font-size: 2.6cqmin; }
 }
 
 /* ── 10 · the Wrapped card ───────────────────────────────────────────── */
@@ -256,10 +261,16 @@
   .wr-slide[data-visible="true"] .wr-bars__fill { animation: wr-fill 1100ms var(--wr-ease) calc(var(--d, 0ms) + 200ms) both; }
   .wr-slide[data-visible="true"] .wr-flip { animation: wr-flip 1100ms var(--wr-ease) both; }
   .wr-slide[data-visible="true"] .wr-score__beam { animation: wr-glow 2400ms var(--wr-ease) both; }
+  .wr-slide[data-visible="false"] .wr-rankslot__countdown span,
+  .wr-slide[data-visible="false"] .wr-rankslot__title { opacity: 0; }
+  .wr-slide[data-visible="true"] .wr-rankslot__countdown span { animation: wr-tick 380ms var(--wr-ease) var(--d, 0ms) both; }
+  .wr-slide[data-visible="true"] .wr-rankslot__title { animation: wr-reveal 900ms var(--wr-ease) var(--d, 0ms) both; }
 }
 
 @keyframes wr-rise { from { opacity: 0; transform: translateY(4cqmin); } to { opacity: 1; transform: none; } }
 @keyframes wr-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
 @keyframes wr-fill { from { transform: scaleX(0); } to { transform: scaleX(var(--fill)); } }
 @keyframes wr-flip { from { opacity: 0; transform: perspective(1200px) rotateY(-80deg) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes wr-tick { from { opacity: 0; transform: translateY(2cqmin); } to { opacity: 1; transform: none; } }
+@keyframes wr-reveal { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
 @keyframes wr-glow { from { opacity: 0; transform: scaleY(0.3); } to { opacity: 1; transform: none; } }

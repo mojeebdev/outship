@@ -95,8 +95,6 @@ export function wrapVariables(login: string, year: number, now = new Date()) {
 export type FetchFailure =
   | { ok: false; reason: "invalid" | "bot" | "organization" | "not_found" | "unavailable" | "rate_limited" };
 
-export type FetchSuccess = { ok: true; json: unknown; cost: number | null; remaining: number | null };
-
 /**
  * Which installation's token answers public queries. Explicit
  * WRAPPED_GITHUB_INSTALLATION_ID first; otherwise the live installation on
@@ -111,18 +109,21 @@ export async function resolveInstallationId(
   return lookup();
 }
 
-export async function fetchWrapData(
+export type FetchSuccess = { ok: true; json: unknown; cost: number | null; remaining: number | null; resetAt: string | null };
+
+/**
+ * One wrap query with a given token: the App installation's (public wraps)
+ * or a signed-in builder's own (their wrap, on their own GitHub allowance).
+ * The token is used for this call only and never stored.
+ */
+export async function fetchWrapWithToken(
   login: string,
   year: number,
-  installationId: number | null,
-  credentials: AppCredentials,
+  token: string,
   { now = new Date(), fetcher = fetch }: { now?: Date; fetcher?: typeof fetch } = {},
 ): Promise<FetchSuccess | FetchFailure> {
   if (!normalizeLogin(login)) return { ok: false, reason: "invalid" };
   if (isBotLogin(login)) return { ok: false, reason: "bot" };
-  if (!installationId) return { ok: false, reason: "unavailable" };
-  const token = await getInstallationToken(installationId, credentials);
-  if (!token) return { ok: false, reason: "unavailable" };
 
   let response: Response;
   try {
@@ -143,7 +144,7 @@ export async function fetchWrapData(
 
   const json = (await response.json()) as {
     data?: {
-      rateLimit?: { cost?: number; remaining?: number } | null;
+      rateLimit?: { cost?: number; remaining?: number; resetAt?: string } | null;
       owner?: { __typename?: string } | null;
       user?: unknown;
     } | null;
@@ -157,6 +158,23 @@ export async function fetchWrapData(
 
   const cost = typeof data.rateLimit?.cost === "number" ? data.rateLimit.cost : null;
   const remaining = typeof data.rateLimit?.remaining === "number" ? data.rateLimit.remaining : null;
+  const resetAt = typeof data.rateLimit?.resetAt === "string" ? data.rateLimit.resetAt : null;
   console.log(`wrapped: graphql cost=${cost} remaining=${remaining}`);
-  return { ok: true, json, cost, remaining };
+  return { ok: true, json, cost, remaining, resetAt };
+}
+
+/** A public wrap, with the App installation's token. */
+export async function fetchWrapData(
+  login: string,
+  year: number,
+  installationId: number | null,
+  credentials: AppCredentials,
+  options: { now?: Date; fetcher?: typeof fetch } = {},
+): Promise<FetchSuccess | FetchFailure> {
+  if (!normalizeLogin(login)) return { ok: false, reason: "invalid" };
+  if (isBotLogin(login)) return { ok: false, reason: "bot" };
+  if (!installationId) return { ok: false, reason: "unavailable" };
+  const token = await getInstallationToken(installationId, credentials);
+  if (!token) return { ok: false, reason: "unavailable" };
+  return fetchWrapWithToken(login, year, token, options);
 }

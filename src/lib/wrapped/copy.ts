@@ -2,7 +2,8 @@
 // card's standout stats. Deterministic templates (AI-written lines are off in
 // v1, DECISIONS.md). Never introduces a number that isn't in WrapStats.
 
-import type { WrapStats } from "./metrics";
+import { MONTH_NAMES, type WrapStats } from "./metrics";
+import { countdownSteps, type RankView } from "./rank";
 
 const n = (value: number) => value.toLocaleString("en-US");
 
@@ -29,4 +30,45 @@ export function standoutStats(stats: WrapStats): { label: string; value: string 
     stats.contributions > 0 ? { label: "Contributions", value: n(stats.contributions) } : null,
   ];
   return candidates.filter((item): item is { label: string; value: string } => item !== null).slice(0, 3);
+}
+
+/**
+ * What the score slide, the card and the share images say about rank, from
+ * the live RankView (src/lib/wrapped/rank.ts). Null rank: the wrap isn't
+ * stored or ranked yet, so nothing is claimed.
+ */
+export function rankSummary(rank: RankView | null, stats: WrapStats): {
+  pill: string;
+  title: string;
+  lines: string[];
+  countdown: number[];
+} {
+  if (!rank) {
+    return { pill: "Rank opens at launch", title: "Rank and tier open at launch", lines: [], countdown: [] };
+  }
+  if (rank.status === "unranked") {
+    return rank.reason === "under_review"
+      ? {
+          pill: "Unranked · under review",
+          title: "Unranked: under review",
+          lines: ["This year's activity matches the automated-commit pattern, so it's held out of the rankings until it's checked. Your wrap is unchanged."],
+          countdown: [],
+        }
+      : { pill: "Rank opens at launch", title: "You're the first wrap of the year", lines: [], countdown: [] };
+  }
+  const tierName = rank.tier?.name ?? null;
+  if (!rank.headline) {
+    const bests = [
+      stats.longestStreak.days > 1 ? `Longest streak: ${n(stats.longestStreak.days)} days` : null,
+      stats.bestMonth && stats.bestMonth.count > 0 ? `Best month: ${MONTH_NAMES[stats.bestMonth.month]}, ${n(stats.bestMonth.count)} contributions` : null,
+    ].filter((line): line is string => line !== null);
+    return { pill: "Rising", title: "Rising", lines: bests, countdown: [] };
+  }
+  const headline = rank.headline;
+  return {
+    pill: tierName && tierName !== "Rising" ? tierName : headline.percent !== null ? `Top ${headline.percent}%` : `#${n(headline.position)} so far`,
+    title: headline.text,
+    lines: [...(tierName ? [`${tierName} tier`] : []), ...rank.secondary.map((line) => line.text)],
+    countdown: headline.percent !== null ? countdownSteps(headline.percent) : [],
+  };
 }
