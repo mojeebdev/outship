@@ -15,7 +15,6 @@ A recap of a builder's 2026 on GitHub that ends with a rank. It's served from th
 | Pages | `src/app/wrapped/**` |
 | Images, README card, events, sitemap | `src/app/api/wrapped/**` |
 | Slides and the story player | `src/components/wrapped/**` |
-| Design review page (noindex) | `/review-2026` |
 
 ## Public URLs
 

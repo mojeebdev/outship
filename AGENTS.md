@@ -42,11 +42,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Real data only: every stat comes from GitHub's public GraphQL data (`src/lib/wrapped/github.ts`, one query per wrap, installation token, cost read from `rateLimit`). Unknown values are `null` and their slide is skipped; never estimate, round up or fill in.
 - The composite is the **2026 Score** (`src/lib/wrapped/score.ts`), separate from Outship's verified-ships score and tiers. Wrapped boards never feed `/leaderboard`.
 - Never show private repo names or details; private work appears only as a count.
-- The visual direction is **Paper** (cream-first). Signal styles remain only for comparison on the review page.
+- The visual direction is **Paper** (cream-first). The dark Signal direction and the `/review-2026` review page were retired after launch prep.
 - Storage is migration `0026_wrapped.sql` (raw D1, no Prisma models): `WrappedSnapshot`, `WrappedJob`, `WrappedBudget`, `WrappedEvent`. `src/lib/wrapped/load.ts` must keep working when it isn't applied (fetch + edge cache only).
 - Ranks are live indexed counts (`store.ts` `poolRanks`), never stored per row. Headline/tier rules live in `rank.ts`; never headline a bottom rank.
 - A public refresh never overwrites a `SIGNED_IN` snapshot. The sign-in callback rebuilds and claims the builder's wrap with their own token (used once, never stored).
-- The `* * * * *` cron drains the queue via `/api/internal/wrapped-queue` (cron-token auth). `/review-2026` is the noindex review page.
+- The `* * * * *` cron drains the queue via `/api/internal/wrapped-queue` (cron-token auth).
 - `wrapped.outship.dev` serves `src/app/wrapped/**` from its root via `src/lib/wrapped/routing.ts` (tested, like Word's). Build links with `wrappedHref(wrappedBasePathFor(host), path)` so they work on the subdomain and under `/wrapped` locally. `2026.outship.dev` redirects in `worker.js`. Cards and funnel events live under `/api/wrapped/*` so they resolve on every host.
 - On the wrap page, validate and redirect (lowercase handle, edition year) before the `<Suspense>` intro, so status codes stay real (308/404), not streamed 200s.
 - Wrapped paths with a dot (`/sitemap.xml`, `/robots.txt`, `/@login/2026/card.svg`) skip the page proxy; `worker.js` `wrappedFileRoute` maps them to `/api/wrapped/*`. Keep API routes that read D1 `force-dynamic` (a static build has no data).

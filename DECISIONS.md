@@ -5,6 +5,15 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 — The /review-2026 design review page is retired
+- Decision: `outship.dev/review-2026` and its card and story routes are removed, along with the dark Signal styles that existed only to compare against Paper there. Sign-in no longer returns to `/review-2026`.
+- Decided by: Mojeeb ("Retired the review page")
+- Why: the design was approved and Wrapped is live on wrapped.outship.dev; a second, older entry point is no longer needed.
+- Rejected: keeping it as a noindexed internal tool (it duplicated the public pages).
+- Evidence: this change; the public pages under `src/app/wrapped/**`.
+- Defensible to: users — one public home for Wrapped, nothing left behind.
+- Revisit when: a 2027 edition needs a design review (build it on a preview deployment).
+
 ## 2026-11-30 — Stage 7: QA, hiding your own wrap, Outship builders in the pool, referral attribution
 - Decision:
   - **Hide your own wrap.** A signed-in owner can hide or show their wrap from the card slide (`POST /api/wrapped/visibility`: session login only, same-site only). A hidden wrap disappears from its page, cards and boards by name, and keeps its place on boards anonymously. Deletion stays on request via support, because a deleted wrap would just be rebuilt from public data on the next visit.
