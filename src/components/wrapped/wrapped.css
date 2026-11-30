@@ -202,8 +202,13 @@
 .wr-card__stats dt { font-size: 3.4cqi; opacity: 0.86; }
 .wr-card__foot { font-size: 3.6cqi; letter-spacing: 0.06em; opacity: 0.86; }
 
-.wr-final { align-items: center; justify-content: center; text-align: center; }
-.wr-final__card { container-type: inline-size; width: min(78cqw, 60cqh); }
+/* The card leaves room for what follows it (share buttons, and for the owner
+   hide, attest and depth lines). If a short screen still can't fit it all,
+   the slide scrolls, and "safe" centring keeps the card's top reachable
+   instead of pushing it above the slide. */
+.wr-final { align-items: center; justify-content: safe center; text-align: center; overflow-y: auto; overscroll-behavior: contain; }
+.wr-final > * { flex-shrink: 0; }
+.wr-final__card { container-type: inline-size; width: min(74cqw, 44cqh); }
 .wr-final__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqmin; }
 .wr-btn {
   min-height: 44px;
