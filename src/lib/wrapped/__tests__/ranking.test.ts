@@ -379,3 +379,29 @@ test("the metrics report counts, never guesses a ratio", async () => {
   const empty = metricsReport({ day: "2026-12-02", rows: [], totals: { wraps: 0, claimed: 0, hidden: 0, underReview: 0, signedIn: 0, queued: 0 } });
   assert.match(empty, /This day: n\/a/, "no shares: n/a, not 0");
 });
+
+test("country pools: ranked from the public location, opt-out sticks through refreshes", async () => {
+  const { boardPage, boardCountries, setCountryOptOut } = await import("../store");
+  const db = d1(migratedDb());
+  const located = (login: string, share: number, location: string) => ({ ...busy(login, share), location });
+  await saveSnapshot(db, located("ada", 0.9, "Lagos, Nigeria"), { source: "PUBLIC" });
+  await saveSnapshot(db, located("bob", 0.5, "Abuja"), { source: "PUBLIC" });
+  await saveSnapshot(db, located("cy", 0.7, "Earth"), { source: "PUBLIC" });
+
+  const bob = (await getSnapshot(db, "bob", 2026))!;
+  assert.equal(bob.country, "NG");
+  assert.equal((await getSnapshot(db, "cy", 2026))!.country, null, "no confident country, no country");
+  const ranks = await poolRanks(db, bob);
+  assert.deepEqual(ranks.country, { kind: "country", country: "NG", position: 2, size: 2 });
+  assert.equal(rankLine(ranks.country!).text, "#2 of 2 builders in Nigeria on Outship so far");
+
+  assert.deepEqual(await boardCountries(db, 2026), [{ country: "NG", count: 2 }]);
+  assert.deepEqual((await boardPage(db, 2026, { country: "ng" })).rows.map((row) => row.login), ["ada", "bob"]);
+
+  await setCountryOptOut(db, "BOB", true);
+  assert.equal((await getSnapshot(db, "bob", 2026))!.country, null);
+  await saveSnapshot(db, located("bob", 0.6, "Abuja"), { source: "PUBLIC" });
+  assert.equal((await getSnapshot(db, "bob", 2026))!.country, null, "a refresh never brings it back");
+  await setCountryOptOut(db, "bob", false);
+  assert.equal((await getSnapshot(db, "bob", 2026))!.country, "NG");
+});

@@ -148,13 +148,22 @@ export async function fetchWrapWithToken(
       owner?: { __typename?: string } | null;
       user?: unknown;
     } | null;
-    errors?: { type?: string }[];
+    errors?: { type?: string; message?: string; path?: unknown[] }[];
   };
   if (json.errors?.some((error) => error.type === "RATE_LIMITED")) return { ok: false, reason: "rate_limited" };
   const data = json.data;
   if (!data) return { ok: false, reason: "unavailable" };
   if (data.owner?.__typename === "Organization") return { ok: false, reason: "organization" };
   if (!data.user) return { ok: false, reason: "not_found" };
+  // The user exists, so any other error means part of the answer is missing
+  // (a throttled search, a timed-out field). A partial wrap is never stored:
+  // it would quietly lower someone's score. Throttling queues it instead.
+  const partial = (json.errors ?? []).filter((error) => !(error.type === "NOT_FOUND" && error.path?.[0] === "owner"));
+  if (partial.length > 0) {
+    const throttled = partial.some((error) => /rate limit|secondary|abuse|too many/i.test(`${error.type ?? ""} ${error.message ?? ""}`));
+    console.warn(`wrapped: partial GitHub answer (${partial.map((error) => error.type ?? "error").join(", ")})`);
+    return { ok: false, reason: throttled ? "rate_limited" : "unavailable" };
+  }
 
   const cost = typeof data.rateLimit?.cost === "number" ? data.rateLimit.cost : null;
   const remaining = typeof data.rateLimit?.remaining === "number" ? data.rateLimit.remaining : null;

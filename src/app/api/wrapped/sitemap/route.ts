@@ -7,7 +7,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { boardPath, languageSlug } from "@/components/wrapped/board";
 import { WRAP_YEAR } from "@/lib/wrapped/load";
 import { WRAPPED_CANONICAL_ORIGIN } from "@/lib/wrapped/routing";
-import { boardLanguages, indexableWraps } from "@/lib/wrapped/store";
+import { boardCountries, boardLanguages, indexableWraps } from "@/lib/wrapped/store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +15,9 @@ const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&l
 
 export async function GET() {
   const { env } = await getCloudflareContext({ async: true });
-  const [languages, wraps] = await Promise.all([
+  const [languages, countries, wraps] = await Promise.all([
     boardLanguages(env.DB, WRAP_YEAR, 5).catch(() => []),
+    boardCountries(env.DB, WRAP_YEAR, 5),
     indexableWraps(env.DB, WRAP_YEAR).catch(() => []),
   ]);
   const urls: { loc: string; lastmod?: string }[] = [
@@ -24,6 +25,7 @@ export async function GET() {
     { loc: "/how-ranking-works" },
     { loc: boardPath(null) },
     ...languages.map((entry) => ({ loc: `/leaderboard/lang/${languageSlug(entry.language)}` })),
+    ...countries.map((entry) => ({ loc: boardPath(null, 1, entry.country) })),
     ...wraps.map((wrap) => ({ loc: `/@${wrap.login}/${WRAP_YEAR}`, lastmod: wrap.generatedAt.slice(0, 10) })),
   ];
   const body = `<?xml version="1.0" encoding="UTF-8"?>

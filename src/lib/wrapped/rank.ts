@@ -11,7 +11,9 @@
 //    and the story leads with their personal bests.
 //  - Tiers come from the overall percentile, once that pool is big enough.
 
-export const MIN_POOL = { global: 500, language: 50 } as const;
+import { countryName } from "./country";
+
+export const MIN_POOL = { global: 500, language: 50, country: 50 } as const;
 export const HEADLINE_MAX_PERCENT = 20;
 
 export const WRAPPED_TIERS = [
@@ -23,9 +25,11 @@ export const WRAPPED_TIERS = [
 export type WrappedTier = (typeof WRAPPED_TIERS)[number];
 
 export type PoolRank = {
-  kind: "global" | "language";
+  kind: "global" | "language" | "country";
   /** The language name for a language pool. */
   language?: string;
+  /** The ISO country code for a country pool. */
+  country?: string;
   position: number;
   size: number;
 };
@@ -54,7 +58,9 @@ export function topPercent(position: number, size: number): number {
 
 function poolNoun(rank: PoolRank): string {
   const builders = rank.size === 1 ? "builder" : "builders";
-  return rank.kind === "language" && rank.language ? `${rank.language} ${builders}` : builders;
+  if (rank.kind === "language" && rank.language) return `${rank.language} ${builders}`;
+  if (rank.kind === "country" && rank.country) return `${builders} in ${countryName(rank.country) ?? rank.country}`;
+  return builders;
 }
 
 export function rankLine(rank: PoolRank): RankLine {
@@ -93,11 +99,11 @@ export function tierFor(global: PoolRank): WrappedTier | null {
   return WRAPPED_TIERS.find((tier) => percent <= tier.maxPercent) ?? WRAPPED_TIERS[WRAPPED_TIERS.length - 1];
 }
 
-export function rankView(ranks: { global: PoolRank; language?: PoolRank | null }, eligible: boolean): RankView {
+export function rankView(ranks: { global: PoolRank; language?: PoolRank | null; country?: PoolRank | null }, eligible: boolean): RankView {
   if (!eligible) return { status: "unranked", reason: "under_review" };
   if (ranks.global.size <= 0) return { status: "unranked", reason: "empty_pool" };
 
-  const lines = [ranks.global, ranks.language]
+  const lines = [ranks.global, ranks.language, ranks.country]
     .filter((rank): rank is PoolRank => !!rank && rank.size > 0 && rank.position >= 1 && rank.position <= rank.size)
     .map(rankLine);
   const worthy = lines

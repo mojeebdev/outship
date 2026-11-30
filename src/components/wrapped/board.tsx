@@ -9,22 +9,24 @@ import { notFound } from "next/navigation";
 import { jsonLd } from "@/lib/structured-data";
 import { WRAP_YEAR } from "@/lib/wrapped/load";
 import { WRAPPED_CANONICAL_ORIGIN, wrappedBasePathFor, wrappedHref } from "@/lib/wrapped/routing";
-import { BOARD_PAGE_SIZE, boardLanguages, boardPage } from "@/lib/wrapped/store";
+import { countryName } from "@/lib/wrapped/country";
+import { BOARD_PAGE_SIZE, boardCountries, boardLanguages, boardPage } from "@/lib/wrapped/store";
 import { WrappedFooter, WrappedHeader } from "./site-chrome";
 
 export const languageSlug = (language: string) => encodeURIComponent(language.toLowerCase());
 
-export function boardPath(language: string | null, page = 1): string {
-  const base = language ? `/leaderboard/lang/${languageSlug(language)}` : "/leaderboard";
+export function boardPath(language: string | null, page = 1, country: string | null = null): string {
+  const base = country ? `/leaderboard/country/${country.toLowerCase()}` : language ? `/leaderboard/lang/${languageSlug(language)}` : "/leaderboard";
   return page > 1 ? `${base}?page=${page}` : base;
 }
 
-export async function Board({ language, page }: { language: string | null; page: number }) {
+export async function Board({ language, page, country = null }: { language: string | null; page: number; country?: string | null }) {
   const base = wrappedBasePathFor((await headers()).get("host"));
   const { env } = await getCloudflareContext({ async: true });
-  const [board, languages] = await Promise.all([
-    boardPage(env.DB, WRAP_YEAR, { language, page }).catch(() => null),
+  const [board, languages, countries] = await Promise.all([
+    boardPage(env.DB, WRAP_YEAR, { language, country, page }).catch(() => null),
     boardLanguages(env.DB, WRAP_YEAR).catch(() => []),
+    boardCountries(env.DB, WRAP_YEAR),
   ]);
   if (!board) {
     return (
@@ -41,7 +43,7 @@ export async function Board({ language, page }: { language: string | null; page:
   const pages = Math.max(1, Math.ceil(board.total / BOARD_PAGE_SIZE));
   if (page > pages) notFound();
   const display = language ? (languages.find((entry) => entry.language.toLowerCase() === language.toLowerCase())?.language ?? language) : null;
-  const title = display ? `${display} builders` : "All builders";
+  const title = country ? `Builders in ${countryName(country) ?? country.toUpperCase()}` : display ? `${display} builders` : "All builders";
 
   const structured = {
     "@context": "https://schema.org",
@@ -69,7 +71,7 @@ export async function Board({ language, page }: { language: string | null; page:
 
         {languages.length > 0 && (
           <nav className="wrw-chips" aria-label="Leaderboards by language">
-            <a href={wrappedHref(base, boardPath(null))} aria-current={language === null ? "page" : undefined}>
+            <a href={wrappedHref(base, boardPath(null))} aria-current={language === null && country === null ? "page" : undefined}>
               All
             </a>
             {languages.slice(0, 24).map((entry) => (
@@ -79,6 +81,20 @@ export async function Board({ language, page }: { language: string | null; page:
                 aria-current={language?.toLowerCase() === entry.language.toLowerCase() ? "page" : undefined}
               >
                 {entry.language} <span>{entry.count.toLocaleString("en-US")}</span>
+              </a>
+            ))}
+          </nav>
+        )}
+
+        {countries.length > 0 && (
+          <nav className="wrw-chips" aria-label="Leaderboards by country">
+            {countries.slice(0, 24).map((entry) => (
+              <a
+                key={entry.country}
+                href={wrappedHref(base, boardPath(null, 1, entry.country))}
+                aria-current={country?.toUpperCase() === entry.country ? "page" : undefined}
+              >
+                {countryName(entry.country) ?? entry.country} <span>{entry.count.toLocaleString("en-US")}</span>
               </a>
             ))}
           </nav>
@@ -110,11 +126,11 @@ export async function Board({ language, page }: { language: string | null; page:
 
         {pages > 1 && (
           <nav className="wrw-pages" aria-label="Pages">
-            {page > 1 && <a href={wrappedHref(base, boardPath(language, page - 1))}>Previous</a>}
+            {page > 1 && <a href={wrappedHref(base, boardPath(language, page - 1, country))}>Previous</a>}
             <span>
               Page {page} of {pages}
             </span>
-            {page < pages && <a href={wrappedHref(base, boardPath(language, page + 1))}>Next</a>}
+            {page < pages && <a href={wrappedHref(base, boardPath(language, page + 1, country))}>Next</a>}
           </nav>
         )}
 
