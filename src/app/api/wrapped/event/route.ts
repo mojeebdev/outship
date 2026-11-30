@@ -8,7 +8,7 @@ import { clientIdentifier, consumeRateLimit } from "@/lib/rate-limit";
 import { countEvent } from "@/lib/wrapped/store";
 
 const EVENTS = new Set(["story_complete", "rank_reached", "share"]);
-const CHANNELS = new Set(["", "native", "x", "linkedin", "whatsapp", "telegram", "copy", "download"]);
+const CHANNELS = new Set(["", "native", "x", "linkedin", "whatsapp", "telegram", "copy", "readme", "download"]);
 const TIERS = new Set(["", "Legendary", "Epic", "Rare", "Rising"]);
 
 export async function POST(request: Request) {

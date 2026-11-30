@@ -246,3 +246,84 @@ export async function countEvent(
     .bind(now.toISOString().slice(0, 10), event, channel.slice(0, 32), tier.slice(0, 32))
     .run();
 }
+
+// ── leaderboards and the sitemap ─────────────────────────────────────────────
+
+export const BOARD_PAGE_SIZE = 50;
+
+export type BoardRow = {
+  login: string;
+  displayLogin: string;
+  score: number;
+  language: string | null;
+  claimed: boolean;
+  hidden: boolean;
+  /** 1 + how many in this board scored higher: equal scores share a place. */
+  position: number;
+};
+
+/**
+ * One page of a board: every eligible wrap this year, or one language's.
+ * Hidden wraps keep their place (they count towards ranks) but the page
+ * shows them without a name or link.
+ */
+export async function boardPage(
+  db: D1Database,
+  year: number,
+  { language = null, page = 1 }: { language?: string | null; page?: number } = {},
+): Promise<{ rows: BoardRow[]; total: number }> {
+  const where = `"year" = ? AND "eligible" = 1${language ? ` AND lower("language") = lower(?)` : ""}`;
+  const binds: unknown[] = language ? [year, language] : [year];
+  const offset = (Math.max(1, page) - 1) * BOARD_PAGE_SIZE;
+  const [total, { results }] = await Promise.all([
+    count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where}`).bind(...binds)),
+    db
+      .prepare(
+        `SELECT "login", "displayLogin", "score", "language", "claimed", "hidden",
+                RANK() OVER (ORDER BY "score" DESC) AS "position"
+           FROM "WrappedSnapshot" WHERE ${where}
+          ORDER BY "score" DESC, "login" ASC LIMIT ? OFFSET ?`,
+      )
+      .bind(...binds, BOARD_PAGE_SIZE, offset)
+      .all<{ login: string; displayLogin: string; score: number; language: string | null; claimed: number; hidden: number; position: number }>(),
+  ]);
+  return {
+    total,
+    rows: results.map((row) => ({
+      login: row.login,
+      displayLogin: row.displayLogin,
+      score: Number(row.score),
+      language: row.language,
+      claimed: Number(row.claimed) === 1,
+      hidden: Number(row.hidden) === 1,
+      position: Number(row.position),
+    })),
+  };
+}
+
+/** Languages with at least `min` eligible wraps, biggest first. */
+export async function boardLanguages(db: D1Database, year: number, min = 1): Promise<{ language: string; count: number }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT "language", COUNT(*) AS n FROM "WrappedSnapshot"
+        WHERE "year" = ? AND "eligible" = 1 AND "language" IS NOT NULL
+        GROUP BY "language" HAVING COUNT(*) >= ? ORDER BY n DESC, "language" ASC LIMIT 100`,
+    )
+    .bind(year, min)
+    .all<{ language: string; n: number }>();
+  return results.map((row) => ({ language: row.language, count: Number(row.n) }));
+}
+
+/** Wraps search engines may index: claimed, eligible, not hidden, not empty. */
+export async function indexableWraps(db: D1Database, year: number, limit = 45_000): Promise<{ login: string; generatedAt: string }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT "login", "generatedAt" FROM "WrappedSnapshot"
+        WHERE "year" = ? AND "claimed" = 1 AND "eligible" = 1 AND "hidden" = 0
+          AND json_extract("stats", '$.contributions') > 0
+        ORDER BY "score" DESC LIMIT ?`,
+    )
+    .bind(year, limit)
+    .all<{ login: string; generatedAt: string }>();
+  return results;
+}

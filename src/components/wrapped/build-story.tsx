@@ -35,7 +35,7 @@ export function buildStorySlides({
   depth: Depth;
   challengeAction: string;
   downloadHref: string;
-  share?: { url: string; text: string; title: string; tier: string } | null;
+  share?: { url: string; text: string; title: string; tier: string; readme?: string } | null;
 }): StorySlide[] {
   const breakdown = scoreYear(stats);
   const persona = personaFor(stats);
@@ -53,7 +53,7 @@ export function buildStorySlides({
       id: "card",
       label: "Your Wrapped card",
       seconds: null,
-      node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} rank={rank} depth={depth} downloadHref={downloadHref} share={share} />,
+      node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} rank={rank} depth={depth} downloadHref={downloadHref} share={share} challengeAction={share ? challengeAction : null} />,
     },
   ];
   return slides.filter((slide): slide is StorySlide => slide !== null);

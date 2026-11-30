@@ -8,6 +8,7 @@ import { cache } from "react";
 import { LogoMark } from "@/components/icons";
 import { getCurrentBuilder } from "@/lib/auth/current-builder";
 import { shareText } from "@/lib/wrapped/copy";
+import { readmeMarkdown } from "@/lib/wrapped/readme-card";
 import { depthFor, signInHref } from "@/lib/wrapped/depth";
 import { loadRank, loadWrap, type WrapResult } from "@/lib/wrapped/load";
 import { buildStorySlides } from "./build-story";
@@ -116,7 +117,7 @@ export async function WrapStoryView({
     challengeAction,
     downloadHref: `/api/wrapped/card?u=${encodeURIComponent(stats.login)}&size=story`,
     share: publicUrl
-      ? { url: publicUrl, text: shareText(stats, rank, publicUrl), title: `@${stats.login}'s ${stats.year} Wrapped`, tier }
+      ? { url: publicUrl, text: shareText(stats, rank, publicUrl), title: `@${stats.login}'s ${stats.year} Wrapped`, tier, readme: readmeMarkdown(stats.login, stats.year) }
       : null,
   });
 

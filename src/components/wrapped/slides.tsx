@@ -14,6 +14,7 @@ import type { RankView } from "@/lib/wrapped/rank";
 import { DEPTH_COPY, type Depth } from "@/lib/wrapped/depth";
 import { CountUp, Reveal } from "./motion";
 import { ShareButton } from "./share-button";
+import { ChallengeButton } from "./challenge-button";
 
 const n = (value: number) => value.toLocaleString("en-US");
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -282,6 +283,7 @@ export function FinalCardSlide({
   depth,
   downloadHref,
   share = null,
+  challengeAction = null,
 }: {
   stats: WrapStats;
   breakdown: ScoreBreakdown;
@@ -289,8 +291,10 @@ export function FinalCardSlide({
   rank: RankView | null;
   depth: Depth;
   downloadHref: string;
+  /** Where "Challenge a friend" submits (the /go route); null hides it. */
+  challengeAction?: string | null;
   /** Null on the review page: sharing only happens from a public wrap URL. */
-  share?: { url: string; text: string; title: string; tier: string } | null;
+  share?: { url: string; text: string; title: string; tier: string; readme?: string } | null;
 }) {
   return (
     <Reveal className="wr-slide wr-final">
@@ -308,11 +312,15 @@ export function FinalCardSlide({
         <a className="wr-btn" href={downloadHref} download>
           Download
         </a>
-        <button type="button" className="wr-btn" disabled>
-          Challenge a friend
-        </button>
+        {challengeAction ? (
+          <ChallengeButton action={challengeAction} login={stats.login.toLowerCase()} />
+        ) : (
+          <button type="button" className="wr-btn" disabled>
+            Challenge a friend
+          </button>
+        )}
       </div>
-      <p className="wr-final__pending">{share ? "Head-to-head challenges are coming next." : "Sharing works from the public wrap page."}</p>
+      {!share && <p className="wr-final__pending">Sharing works from the public wrap page.</p>}
       <DepthLine depth={depth} className="wr-final__pending" />
       {persona && <p className="wr-final__why">{persona.name}, because {persona.because}.</p>}
       <DataNote stats={stats} />

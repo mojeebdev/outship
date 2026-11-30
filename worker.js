@@ -66,6 +66,21 @@ function mtaStsResponse(request) {
 const WWW_HOST = "www.outship.dev";
 const APEX_ORIGIN = "https://outship.dev";
 
+const WRAPPED_HOST = "wrapped.outship.dev";
+
+/** /sitemap.xml, /robots.txt and /@login/2026/card.svg on the Wrapped host, or null. */
+function wrappedFileRoute(url) {
+  if (url.pathname === "/sitemap.xml") return new URL("/api/wrapped/sitemap", url);
+  if (url.pathname === "/robots.txt") return new URL("/api/wrapped/robots", url);
+  const card = url.pathname.match(/^\/(?:@|%40)([A-Za-z0-9-]{1,39})\/2026\/card\.svg$/);
+  if (card) {
+    const target = new URL("/api/wrapped/readme", url);
+    target.searchParams.set("u", card[1].toLowerCase());
+    return target;
+  }
+  return null;
+}
+
 // 2026.outship.dev is a short alias for Outship Wrapped's 2026 edition.
 const EDITION_HOST = "2026.outship.dev";
 const EDITION_URL = "https://wrapped.outship.dev/2026";
@@ -78,6 +93,12 @@ const worker = {
     }
     if (url.hostname === EDITION_HOST) {
       return Response.redirect(`${EDITION_URL}${url.search}`, 301);
+    }
+    // wrapped.outship.dev paths with a dot skip the page proxy, so they're
+    // mapped here onto Wrapped's API routes (src/app/api/wrapped/*).
+    if (url.hostname === WRAPPED_HOST) {
+      const mapped = wrappedFileRoute(url);
+      if (mapped) return nextHandler.fetch(new Request(mapped, request), env, ctx);
     }
     if (url.hostname === MTA_STS_HOST) {
       return mtaStsResponse(request);
