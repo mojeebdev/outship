@@ -5,6 +5,28 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 — "Attest my 2026 on Base": final years only, one per login
+- Decision:
+  - A signed-in owner can put their **final** year on Base from January 1, 2027 (option b).
+  - **Who pays:** the owner's wallet sends the attestation and pays the gas. Outship's existing attester key only signs the year's stored final numbers: login, year, 2026 Score, tier, contributions, active days, longest streak, releases, merged pull requests and as-of time.
+  - **What `OutshipWrappedResolver` refuses:**
+    - anything Outship didn't sign;
+    - any year that hasn't ended, or numbers fetched before it ended;
+    - a second attestation for the same login and year;
+    - expiring attestations;
+    - attestations where the recipient isn't the attester.
+  - Non-revocable and permanent.
+  - **Visibility:** nothing about it appears until Mojeeb deploys the resolver and registers the schema (two transactions from his funded wallet). Until the year is final, owners see only when it opens.
+- Decided by: Mojeeb ("I'll go with your recommendation", 2026-11-30)
+- Why: an attestation is permanent, so it should carry numbers that can't change any more.
+- Rejected: (a) attesting a dated snapshot at any time (several permanent receipts with different numbers for the same year).
+- Evidence:
+  - `contracts/src/OutshipWrappedResolver.sol` and its Foundry tests, compiled with solc 0.8.27 here. Foundry couldn't be installed in this sandbox, so `npm run test:contracts` must be run before deploying.
+  - The EIP-712 digest is pinned in both the node and Foundry tests, and the contract's encoding was cross-checked against viem.
+  - `src/lib/wrapped/attest.ts`, `/api/wrapped/attest/*`, migration 0029, `docs/eas-wrapped-schema.md`.
+- Defensible to: users / regulators — the builder chooses to publish, pays for it themselves, and the record says exactly what Outship verified. The privacy policy already says onchain records are public and permanent.
+- Revisit when: before deploying (run the Foundry tests), and for a 2027 edition.
+
 ## 2026-11-30 — AI-written lines on, through OpenRouter, with Claude Haiku 5.5
 - Decision:
   - **What's written:** the opening line, one persona line and one line per top project are written by `anthropic/claude-haiku-5.5` on OpenRouter.

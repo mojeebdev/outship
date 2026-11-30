@@ -16,6 +16,7 @@ import { CountUp, Reveal } from "./motion";
 import { ShareButton } from "./share-button";
 import { ChallengeButton } from "./challenge-button";
 import { CountryButton, VisibilityButton } from "./visibility-button";
+import { AttestWrapButton } from "./attest-wrap-button";
 
 const n = (value: number) => value.toLocaleString("en-US");
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -291,6 +292,7 @@ export function FinalCardSlide({
   challengeAction = null,
   canHide = false,
   ownerCountry = null,
+  ownerAttest = null,
 }: {
   stats: WrapStats;
   breakdown: ScoreBreakdown;
@@ -304,6 +306,8 @@ export function FinalCardSlide({
   canHide?: boolean;
   /** The owner's country controls: the code shown, and whether they removed it. */
   ownerCountry?: { country: string | null; optedOut: boolean } | null;
+  /** The owner's "Attest my year on Base" state. */
+  ownerAttest?: { final: boolean; attestedUid: string | null; opensAt: string } | null;
   /** Null on the review page: sharing only happens from a public wrap URL. */
   share?: { url: string; text: string; title: string; tier: string; readme?: string } | null;
 }) {
@@ -336,6 +340,7 @@ export function FinalCardSlide({
         <div className="wr-final__owner">
           <VisibilityButton hidden={false} />
           {ownerCountry && <CountryButton country={ownerCountry.country} optedOut={ownerCountry.optedOut} />}
+          {ownerAttest && <AttestWrapButton year={stats.year} {...ownerAttest} />}
         </div>
       )}
       <DepthLine depth={depth} className="wr-final__pending" />

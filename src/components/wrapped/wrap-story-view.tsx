@@ -12,7 +12,8 @@ import { shareText } from "@/lib/wrapped/copy";
 import { readmeMarkdown } from "@/lib/wrapped/readme-card";
 import { depthFor, signInHref } from "@/lib/wrapped/depth";
 import { loadRank, loadWrap, type WrapResult } from "@/lib/wrapped/load";
-import { countEvent } from "@/lib/wrapped/store";
+import { countEvent, getWrapAttestation } from "@/lib/wrapped/store";
+import { isFinal, yearEnd } from "@/lib/wrapped/attest";
 import { buildStorySlides } from "./build-story";
 import { StoryPlayer } from "./story-player";
 import { VisibilityButton } from "./visibility-button";
@@ -119,6 +120,10 @@ export async function WrapStoryView({
     ctx.waitUntil(countEvent(env.DB, "referred_wrap", { channel: referredVia }).catch(() => undefined));
   }
   const rank = await loadRank(result.snapshot);
+  const isOwnerNow = viewer !== null && viewer.githubLogin.toLowerCase() === stats.login.toLowerCase();
+  const attestation = isOwnerNow && result.snapshot
+    ? await getWrapAttestation((await getCloudflareContext({ async: true })).env.DB, stats.login, stats.year)
+    : null;
   const own = viewer !== null && viewer.githubLogin.toLowerCase() === stats.login.toLowerCase();
   const depth = depthFor({ viewerLogin: viewer?.githubLogin ?? null, wrapLogin: stats.login, source: result.snapshot?.source ?? null, returnPath });
   const tier = rank?.status === "ranked" ? (rank.tier?.name ?? "") : "";
@@ -131,6 +136,14 @@ export async function WrapStoryView({
     canHide: isOwner && result.snapshot !== null && publicUrl !== null,
     ownerCountry: isOwner && result.snapshot ? { country: result.snapshot.country, optedOut: result.snapshot.countryOptOut } : null,
     ai: result.snapshot?.aiLines ?? null,
+    ownerAttest:
+      isOwnerNow && result.snapshot
+        ? {
+            final: isFinal(result.snapshot),
+            attestedUid: attestation?.uid ?? null,
+            opensAt: new Date(yearEnd(stats.year)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }),
+          }
+        : null,
     share: publicUrl
       ? { url: publicUrl, text: shareText(stats, rank, publicUrl), title: `@${stats.login}'s ${stats.year} Wrapped`, tier, readme: readmeMarkdown(stats.login, stats.year) }
       : null,

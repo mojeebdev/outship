@@ -58,3 +58,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - `docs/ai-recommendation-playbook.md` is the plan; `docs/AI_AGENTS.md` records what was built for each step and why.
 - AI crawler/agent logging lives in `worker.js` → `src/lib/ai-agent-log.ts` (Analytics Engine `AI_AGENT_EVENTS`). Never log query strings, IPs, cookies or private routes, and never read the response body there.
+- AI lines (`ai-lines.ts`, migration 0028) go through OpenRouter (`OPENROUTER_API_KEY`); every line passes `checkLine` (only numbers from the facts, no ranks, hype, links, superlatives) or its template stays; lines are rewritten/cleared on every fresh fetch. Money must never block a wrap.
+- "Attest my 2026 on Base": `OutshipWrappedResolver` + `wrapped-typed-data.ts` must stay byte-for-byte in step (digest pinned in both test suites; schema string checked by `attest.test.ts`). Final years only; hidden until `WRAPPED_DEPLOYMENTS` in `src/lib/web3/eas.ts` is filled. Runbook: `docs/eas-wrapped-schema.md`.
