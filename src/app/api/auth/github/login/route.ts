@@ -49,7 +49,7 @@ export async function GET(request: Request) {
     headers.append("Set-Cookie", `${SIGNUP_SOURCE_COOKIE}=${aiSource}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
   }
 
-  // Signing in from an Outship Wrapped page ("For deeper results, connect
+  // Signing in from an Outship Wrapped page ("Skip the line" in the Wrapped queue, or "Refresh with
   // GitHub"): come back to that wrap afterwards. Same-site Wrapped paths only.
   const returnPath = safeReturnPath(new URL(request.url).searchParams.get("next"));
   if (returnPath) {

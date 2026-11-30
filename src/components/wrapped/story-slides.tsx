@@ -24,7 +24,7 @@ function Top({ label }: { label: string }) {
 function DataNote({ stats, ai = false }: { stats: WrapStats; ai?: boolean }) {
   return (
     <p className="wr-note">
-      Based on public GitHub data, {windowLabel(stats)}, {stats.year}.{ai ? " Lines written by AI from these numbers." : ""}
+      Based on GitHub data, {windowLabel(stats)}, {stats.year}.{ai ? " Lines written by AI from these numbers." : ""}
     </p>
   );
 }

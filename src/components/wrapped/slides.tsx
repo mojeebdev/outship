@@ -30,7 +30,7 @@ export function Mark({ className }: { className?: string }) {
 function DataNote({ stats, ai = false }: { stats: WrapStats; ai?: boolean }) {
   return (
     <p className="wr-note">
-      Based on public GitHub data, {windowLabel(stats)}, {stats.year}.{ai ? " Line written by AI from these numbers." : ""}
+      Based on GitHub data, {windowLabel(stats)}, {stats.year}.{ai ? " Line written by AI from these numbers." : ""}
     </p>
   );
 }
@@ -155,8 +155,8 @@ function componentDetail(key: Component, breakdown: ScoreBreakdown): string {
 
 /** What this wrap includes, and how to get more: see src/lib/wrapped/depth.ts. */
 export function DepthLine({ depth, className }: { depth: Depth; className?: string }) {
-  if (depth.kind === "none") return null;
   const copy = DEPTH_COPY[depth.kind];
+  if (!copy.text) return null;
   return (
     <p className={`wr-depth ${className ?? ""}`} data-kind={depth.kind}>
       {copy.text}

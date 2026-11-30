@@ -1,8 +1,9 @@
 // "Depth" for Outship Wrapped (DECISIONS.md "Signed-in wraps"): a wrap built
 // with the builder's own GitHub token can include their private contribution
 // counts. Signed in and looking at your own wrap: you get that depth. Not
-// signed in: "For deeper results, connect GitHub", and sign-in brings you
-// straight back to the wrap. Pure, so it's tested on its own.
+// signed in: nothing is promised on the wrap itself (the extra is usually
+// small); sign-in is offered where it really helps, to skip the queue when
+// GitHub is busy, and brings you straight back. Pure, so it's tested on its own.
 
 /** Where sign-in may send someone back to: Wrapped pages on this site only. */
 const RETURN_PREFIXES = ["/wrapped", "/2026"];
@@ -39,7 +40,7 @@ export type Depth =
   | { kind: "deep_other" }
   /** The owner is signed in but the wrap predates it: one more sign-in rebuilds it. */
   | { kind: "refresh"; href: string }
-  /** Not signed in: invite them to connect for deeper results. */
+  /** Not signed in. Shown nothing on the wrap: sign-in is offered only in the queue. */
   | { kind: "connect"; href: string }
   /** Signed in, looking at someone else's public-data wrap: nothing to add. */
   | { kind: "none" };
@@ -63,9 +64,9 @@ export function depthFor({
 }
 
 export const DEPTH_COPY: Record<Depth["kind"], { text: string; link?: string }> = {
-  deep_own: { text: "Includes your private contribution counts. Counts only, never repo names." },
-  deep_other: { text: "Includes private contribution counts this builder added by connecting GitHub." },
+  deep_own: { text: "Built with your own GitHub access: private contributions count in the totals, as numbers only, never repo names." },
+  deep_other: { text: "Built with this builder's own GitHub access: private contributions count in the totals, as numbers only." },
   refresh: { text: "Built from public data before you connected.", link: "Refresh with GitHub" },
-  connect: { text: "Most of your work is private?", link: "For deeper results, connect GitHub" },
+  connect: { text: "" },
   none: { text: "" },
 };

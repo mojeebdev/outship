@@ -5,6 +5,17 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 · Wrapped: sign-in is offered to skip the line, not for "deeper results"
+
+- Decision:
+  - The "Most of your work is private? For deeper results, connect GitHub" prompt is removed from the landing page and wrap pages.
+  - Sign-in is offered where it really helps: in the queue, "Is this your GitHub? Skip the line". A signed-in rebuild uses the builder's own GitHub access, right away.
+  - Slide notes now say "Based on GitHub data", which is true for both public and signed-in wraps.
+  - The signed-in note explains what was added: private contributions count in the totals, as numbers only.
+- Decided by: Mojeeb (2026-11-30). He connected GitHub and saw no difference, so asked for this.
+- Why: depth only adds private contribution counts, and those are often already public (GitHub's "show private contributions" setting). "Deeper results" oversold it. Skipping the queue is a real benefit.
+- Revisit when: a signed-in wrap adds something visible beyond the counts.
+
 ## 2026-11-30 · Wrapped launch note to every builder
 
 - Decision: one personal email from Mojeeb (`mojeeb@mail.outship.dev`), in his words, goes to every builder with a profile.

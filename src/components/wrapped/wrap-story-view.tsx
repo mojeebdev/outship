@@ -93,7 +93,8 @@ export async function WrapStoryView({
             public data, so wraps take turns. Refresh this page to check your place.
           </p>
           <p>
-            <a href={signInHref(returnPath)}>Skip the line: sign in with GitHub</a>. Your wrap then uses your own GitHub allowance.
+            Is this your GitHub? <a href={signInHref(returnPath)}>Skip the line: sign in with GitHub</a>, and your wrap is built right away with
+            your own GitHub access.
           </p>
         </WrapNotice>
       );

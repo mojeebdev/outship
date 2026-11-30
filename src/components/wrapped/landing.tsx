@@ -5,7 +5,6 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 
 import { jsonLd } from "@/lib/structured-data";
-import { signInHref } from "@/lib/wrapped/depth";
 import { WRAP_YEAR } from "@/lib/wrapped/load";
 import { WRAPPED_CANONICAL_ORIGIN, wrappedBasePathFor, wrappedHref } from "@/lib/wrapped/routing";
 import { countEvent, recentWraps, wrappedCount } from "@/lib/wrapped/store";
@@ -87,10 +86,6 @@ export async function WrappedLanding({ error, via = null }: { error: string | nu
         </div>
       </section>
 
-      <p className="wrw-depth">
-        Most of your work is private? <a href={signInHref("/")}>For deeper results, connect GitHub</a>. Private work shows only as
-        counts, never repo names.
-      </p>
 
       <WrappedFooter />
     </div>
