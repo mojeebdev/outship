@@ -26,6 +26,16 @@ Rule: key design, product, data and payment decisions are made by the founder an
   - `src/lib/wrapped/attest.ts`, `/api/wrapped/attest/*`, migration 0029, `docs/eas-wrapped-schema.md`.
 - Defensible to: users / regulators — the builder chooses to publish, pays for it themselves, and the record says exactly what Outship verified. The privacy policy already says onchain records are public and permanent.
 - Revisit when: before deploying (run the Foundry tests), and for a 2027 edition.
+- Deployed (2026-11-30, Mojeeb, via Remix from `contracts/flat/OutshipWrappedResolver.flat.sol`):
+  - **Resolver:** `0xd8aF1fD943FA7E11887187f8d3A937848B711612`.
+  - **Schema:** #2079, UID `0x87cd…fc14`, non-revocable.
+  - **Keys:** the same signer as ships (`0xa1c0…CfDD`, the Worker's `OUTSHIP_ATTESTER_PRIVATE_KEY`; Mojeeb's decision, since the PC copy of the key was lost in a hardware failure, not leaked) and the same owner (`0xaF28…2004`).
+  - **Checked onchain:**
+    - signer, owner and `yearEnd(2026)` are correct;
+    - `wrapDigest` equals the server's viem digest on chain 8453;
+    - the registry entry points at this resolver and is non-revocable.
+  - **Registered schema text:** it has two stray spaces (`year ,`, `deadline ,`). It parses to the same 12 fields. That's harmless, because the app matches by UID and encodes with fixed params, so it was kept rather than re-registered.
+  - **Not done:** the Foundry suite was not run before the deploy.
 
 ## 2026-11-30 — AI-written lines on, through OpenRouter, with Claude Haiku 5.5
 - Decision:

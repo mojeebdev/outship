@@ -78,12 +78,19 @@ export function easscanUrl(chain: string, uid: string): string {
 // ── Outship Wrapped year attestations ("Attest my 2026 on Base") ──────────────
 //
 // OutshipWrappedResolver + its schema (src/lib/attest/wrapped-typed-data.ts).
-// Empty until Mojeeb deploys the resolver and registers the schema
-// (docs/eas-wrapped-schema.md); while empty, the card says when it opens and
-// no button is shown. NEXT_PUBLIC_WRAPPED_RESOLVER / NEXT_PUBLIC_WRAPPED_SCHEMA_UID
-// override these at build time.
+// While a deployment is empty, nothing about attesting is shown.
+// NEXT_PUBLIC_WRAPPED_RESOLVER / NEXT_PUBLIC_WRAPPED_SCHEMA_UID override these at build time.
 const WRAPPED_DEPLOYMENTS = {
-  base: { resolver: "", schemaUid: "" },
+  base: {
+    // Deployed by Mojeeb from contracts/flat/OutshipWrappedResolver.flat.sol on 2026-11-30.
+    // Checked onchain: outshipSigner 0xa1c0…CfDD (the ship signer), owner 0xaF28…2004,
+    // yearEnd(2026) = 2027-01-01T00:00:00Z, and wrapDigest equals the server's viem digest.
+    resolver: "0xd8aF1fD943FA7E11887187f8d3A937848B711612",
+    // Registry entry #2079: this resolver, non-revocable. Its schema text has two stray spaces
+    // ("uint16 year ," and "uint64 deadline ,"); it parses to exactly WRAPPED_ATTESTATION_SCHEMA's
+    // fields, and the app encodes with fixed params and matches attestations by this UID.
+    schemaUid: "0x87cd27045cd7ed8882775207a9ea89ff7fc054858050294bcd309446f6dafc14",
+  },
   baseSepolia: { resolver: "", schemaUid: "" },
 } as const;
 const wrappedDeployment = useTestnet ? WRAPPED_DEPLOYMENTS.baseSepolia : WRAPPED_DEPLOYMENTS.base;
