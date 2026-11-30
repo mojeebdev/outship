@@ -1,7 +1,7 @@
 "use client";
 
-// Share a wrap: the native share sheet where there is one, otherwise X,
-// LinkedIn, WhatsApp, Telegram and copy link. Every shared link carries
+// Share a wrap through explicit channels (including the X quote-post intent)
+// or the optional native share sheet. Every shared link carries
 // ?ref=<channel> so referred visits can be counted (daily totals only).
 
 import { useState } from "react";
@@ -28,19 +28,18 @@ export function ShareButton({ url, text, title, tier, readme }: { url: string; t
   const [copied, setCopied] = useState(false);
   const [copiedReadme, setCopiedReadme] = useState(false);
 
-  const share = async () => {
+  const share = () => setOpen((value) => !value);
+
+  const shareNative = async () => {
     const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
-    if (nav.share && window.matchMedia("(pointer: coarse)").matches) {
-      try {
-        const link = withRef(url, "native");
-        await nav.share({ title, text: text.replace(url, link), url: link });
-        track("native", tier);
-        return;
-      } catch {
-        // Cancelled or unavailable: fall back to the menu.
-      }
+    if (!nav.share) return;
+    try {
+      const link = withRef(url, "native");
+      await nav.share({ title, text: text.replace(url, link), url: link });
+      track("native", tier);
+    } catch {
+      // User cancelled or the native share sheet is unavailable.
     }
-    setOpen((value) => !value);
   };
 
   const xText = text.replace(url, withRef(url, "x"));
@@ -65,6 +64,11 @@ export function ShareButton({ url, text, title, tier, readme }: { url: string; t
               {label}
             </a>
           ))}
+          {typeof navigator !== "undefined" && "share" in navigator && (
+            <button type="button" className="wr-btn" onClick={shareNative}>
+              More sharing options
+            </button>
+          )}
           <button
             type="button"
             className="wr-btn"
