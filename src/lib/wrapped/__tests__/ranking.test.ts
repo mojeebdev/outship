@@ -266,3 +266,58 @@ test("share text uses the true headline rank and real numbers only", async () =>
   assert.match(shareText(s, low, "u"), /^My 2026 on @outshipdev\. 212 active days/, "no weak percentile in a share");
   assert.match(shareText(stats("b"), null, "u"), /^My 2026 on @outshipdev\. Here's my 2026 Wrapped/);
 });
+
+test("boards rank live with shared places; hidden keep their place; languages group case-insensitively", async () => {
+  const { boardPage, boardLanguages, indexableWraps } = await import("../store");
+  const db = d1(migratedDb());
+  await saveSnapshot(db, busy("ada", 0.9, "Rust"), { source: "PUBLIC" });
+  await saveSnapshot(db, busy("bob", 0.5, "TypeScript"), { source: "SIGNED_IN", claimed: true });
+  await saveSnapshot(db, busy("cy", 0.5, "Rust"), { source: "PUBLIC" });
+  await db.prepare(`UPDATE "WrappedSnapshot" SET "hidden" = 1 WHERE "login" = 'cy'`).run();
+
+  const all = await boardPage(db, 2026);
+  assert.equal(all.total, 3);
+  assert.deepEqual(all.rows.map((row) => [row.login, row.position, row.hidden]), [["ada", 1, false], ["bob", 2, false], ["cy", 2, true]]);
+
+  const rust = await boardPage(db, 2026, { language: "rust" });
+  assert.deepEqual(rust.rows.map((row) => [row.login, row.position]), [["ada", 1], ["cy", 2]]);
+  assert.deepEqual(await boardLanguages(db, 2026), [{ language: "Rust", count: 2 }, { language: "TypeScript", count: 1 }]);
+  assert.deepEqual(await boardLanguages(db, 2026, 2), [{ language: "Rust", count: 2 }]);
+
+  // Only claimed, visible, eligible, non-empty wraps reach the sitemap.
+  await db.prepare(`UPDATE "WrappedSnapshot" SET "stats" = json_set("stats", '$.contributions', 10)`).run();
+  assert.deepEqual((await indexableWraps(db, 2026)).map((row) => row.login), ["bob"]);
+});
+
+test("head-to-head: a winner per category and overall by 2026 Score", async () => {
+  const { compare, versusShareText } = await import("../versus");
+  const a = busy("ada", 0.9);
+  const b = busy("bob", 0.4);
+  const result = compare(a, b);
+  assert.equal(result.overall, "a");
+  assert.ok(result.scoreA > result.scoreB);
+  assert.equal(result.categories.find((row) => row.id === "active_days")?.winner, "tie", "both 0 active days in this fixture");
+  assert.equal(compare(a, a).overall, "tie");
+  assert.equal(
+    versusShareText("ada", "bob", result, "https://wrapped.outship.dev/@ada/vs/@bob/2026", 2026),
+    "@bob I outshipped you in 2026. Receipts: https://wrapped.outship.dev/@ada/vs/@bob/2026 #OutshipWrapped",
+  );
+  assert.match(versusShareText("bob", "ada", compare(b, a), "u", 2026), /^@ada outshipped me in 2026\. Rematch in 2027\./);
+  const noMerged = compare({ ...a, pullRequestsMerged: null }, b);
+  assert.equal(noMerged.categories.some((row) => row.id === "merged"), false, "unmeasurable categories are left out");
+});
+
+test("the README card is static SVG with every value escaped", async () => {
+  const { readmeCardSvg, readmeMarkdown } = await import("../readme-card");
+  const svg = readmeCardSvg(stats("Ada", { activeDays: 9, contributions: 20 }), null);
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.ok(!/<script|on\w+=/i.test(svg), "nothing that runs");
+  assert.match(svg, /@Ada/);
+  assert.match(svg, /Rank opens at launch/);
+  const nasty = readmeCardSvg(stats("x", { contributions: 1, activeDays: 1, topRepos: [] }), null);
+  assert.ok(!nasty.includes("<x"), "no raw markup from data");
+  assert.equal(
+    readmeMarkdown("Ada", 2026),
+    "[![@Ada's 2026 Wrapped on Outship](https://wrapped.outship.dev/@ada/2026/card.svg)](https://wrapped.outship.dev/@ada/2026)",
+  );
+});

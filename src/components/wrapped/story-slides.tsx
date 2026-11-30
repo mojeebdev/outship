@@ -207,13 +207,14 @@ export function ChallengeSlide({ stats, action }: { stats: WrapStats; action: st
           Prove it.
         </p>
         <form className="wr-challenge__form wr-rise" style={delay(600)} method="get" action={action}>
+          <input type="hidden" name="vs" value={stats.login.toLowerCase()} />
           <label htmlFor="wr-friend" className="wr-challenge__label">
             Their GitHub username
           </label>
           <div>
             <input id="wr-friend" name="u" placeholder="username" autoComplete="off" spellCheck={false} required maxLength={100} />
             <button type="submit" className="wr-btn wr-btn--primary">
-              See their {stats.year}
+              Compare
             </button>
           </div>
         </form>

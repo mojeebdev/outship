@@ -21,9 +21,10 @@ function track(channel: string, tier: string) {
 
 const withRef = (url: string, ref: string) => `${url}${url.includes("?") ? "&" : "?"}ref=${ref}`;
 
-export function ShareButton({ url, text, title, tier }: { url: string; text: string; title: string; tier: string }) {
+export function ShareButton({ url, text, title, tier, readme }: { url: string; text: string; title: string; tier: string; readme?: string }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copiedReadme, setCopiedReadme] = useState(false);
 
   const share = async () => {
     const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
@@ -74,6 +75,23 @@ export function ShareButton({ url, text, title, tier }: { url: string; text: str
           >
             {copied ? "Link copied" : "Copy link"}
           </button>
+          {readme && (
+            <button
+              type="button"
+              className="wr-btn"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(readme);
+                  setCopiedReadme(true);
+                  track("readme", tier);
+                } catch {
+                  setCopiedReadme(false);
+                }
+              }}
+            >
+              {copiedReadme ? "README card copied" : "Copy README card"}
+            </button>
+          )}
         </div>
       )}
     </div>

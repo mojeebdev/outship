@@ -159,3 +159,51 @@ export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardThe
     },
   );
 }
+
+/** The head-to-head link preview (1200×630): both builders, their 2026 Scores and who outshipped whom. */
+export function renderVersusImage(a: WrapStats, b: WrapStats, scoreA: number, scoreB: number): ImageResponse {
+  const side = (stats: WrapStats, score: number, won: boolean) => (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        flex: 1,
+        gap: 18,
+        padding: 44,
+        borderRadius: 36,
+        background: won ? BLUE : "#ffffff",
+        color: won ? CREAM : VOID,
+        border: won ? "none" : "2px solid #dcdcd4",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+        {stats.avatarUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- satori renders plain <img> only
+          <img src={stats.avatarUrl} width={84} height={84} style={{ borderRadius: 999 }} alt="" />
+        )}
+        <span style={{ fontSize: 40 }}>{`@${stats.login}`}</span>
+      </div>
+      <span style={{ fontSize: 150, lineHeight: 0.9, letterSpacing: -6 }}>{score.toLocaleString("en-US")}</span>
+      <span style={{ fontSize: 24, letterSpacing: 3, opacity: 0.86 }}>{won ? "2026 SCORE · OUTSHIPPED" : "2026 SCORE"}</span>
+    </div>
+  );
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", gap: 28, padding: 48, background: CREAM, color: VOID }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 30 }}>
+            <Mark size={38} bars={VOID} point={BLUE} />
+            <span>{`Outship Wrapped ${a.year} · head-to-head`}</span>
+          </div>
+          <span style={{ fontSize: 24, color: "#555555" }}>wrapped.outship.dev</span>
+        </div>
+        <div style={{ display: "flex", flex: 1, gap: 28, alignItems: "stretch" }}>
+          {side(a, scoreA, scoreA > scoreB)}
+          <div style={{ display: "flex", alignItems: "center", fontSize: 40, color: "#555555" }}>vs</div>
+          {side(b, scoreB, scoreB > scoreA)}
+        </div>
+      </div>
+    ),
+    { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=3600" } },
+  );
+}

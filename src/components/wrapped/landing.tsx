@@ -4,13 +4,12 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 
-import { LogoMark } from "@/components/icons";
-import { PrivacyChoicesLink } from "@/components/privacy-choices-link";
 import { jsonLd } from "@/lib/structured-data";
 import { signInHref } from "@/lib/wrapped/depth";
 import { WRAP_YEAR } from "@/lib/wrapped/load";
 import { WRAPPED_CANONICAL_ORIGIN, wrappedBasePathFor, wrappedHref } from "@/lib/wrapped/routing";
 import { countEvent, wrappedCount } from "@/lib/wrapped/store";
+import { WrappedFooter, WrappedHeader } from "./site-chrome";
 
 const ERRORS: Record<string, string> = {
   invalid: "That isn't a GitHub username. Use the name from github.com/username.",
@@ -38,15 +37,7 @@ export async function WrappedLanding({ error }: { error: string | null }) {
   return (
     <div className="wr wrw" data-theme="paper">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
-      <header className="wrw-top">
-        <a href={wrappedHref(base, "/")} className="wrw-brand">
-          <LogoMark className="wr-mark wrw-brand__mark" aria-hidden="true" />
-          <span>Outship Wrapped</span>
-        </a>
-        <a className="wrw-link" href="https://outship.dev">
-          outship.dev
-        </a>
-      </header>
+      <WrappedHeader base={base} />
 
       <main className="wrw-hero">
         <p className="wrw-eyebrow">{WRAP_YEAR} edition</p>
@@ -94,14 +85,7 @@ export async function WrappedLanding({ error }: { error: string | null }) {
         counts, never repo names.
       </p>
 
-      <footer className="wrw-foot">
-        <span>An Outship product by BlindspotLab Limited</span>
-        <span>
-          <a href="https://outship.dev/privacy">Privacy</a>
-          {" · "}
-          <PrivacyChoicesLink className="wrw-footbtn" />
-        </span>
-      </footer>
+      <WrappedFooter />
     </div>
   );
 }

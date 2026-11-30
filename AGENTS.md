@@ -49,6 +49,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - The `* * * * *` cron drains the queue via `/api/internal/wrapped-queue` (cron-token auth). `/review-2026` is the noindex review page.
 - `wrapped.outship.dev` serves `src/app/wrapped/**` from its root via `src/lib/wrapped/routing.ts` (tested, like Word's). Build links with `wrappedHref(wrappedBasePathFor(host), path)` so they work on the subdomain and under `/wrapped` locally. `2026.outship.dev` redirects in `worker.js`. Cards and funnel events live under `/api/wrapped/*` so they resolve on every host.
 - On the wrap page, validate and redirect (lowercase handle, edition year) before the `<Suspense>` intro, so status codes stay real (308/404), not streamed 200s.
+- Wrapped paths with a dot (`/sitemap.xml`, `/robots.txt`, `/@login/2026/card.svg`) skip the page proxy; `worker.js` `wrappedFileRoute` maps them to `/api/wrapped/*`. Keep API routes that read D1 `force-dynamic` (a static build has no data).
+- Head-to-head lives at `src/app/wrapped/[handle]/vs/[other]/[year]` and is never indexed; boards keep hidden wraps' places without names; `/how-ranking-works` must keep importing the real constants, never restating numbers.
 
 ### AI recommendation playbook
 

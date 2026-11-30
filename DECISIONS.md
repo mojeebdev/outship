@@ -5,6 +5,26 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 — Head-to-head, leaderboards, How ranking works, README card, sitemap
+- Decision:
+  - **Head-to-head** at `/@a/vs/@b/2026`. Two real wraps side by side with a winner per category: contributions, active days, longest streak, releases, PRs merged and new public repos. A category either side can't measure is left out. The overall winner is the higher 2026 Score.
+    - Sharing uses the spec's copy when @a won ("@b I outshipped you in 2026. Receipts: …"), "@b outshipped me in 2026. Rematch in 2027." when @b won, and a neutral line for a tie.
+    - The page is not indexed, because either builder may be unclaimed.
+    - "Challenge a friend" on the card and slide 9 both go straight to it.
+  - **Leaderboards** at `/leaderboard` and `/leaderboard/lang/{language}`, 50 per page.
+    - Live places, with equal scores sharing a place.
+    - Every row links to its wrap and unclaimed wraps are labelled. Hidden wraps keep their place but show without a name or link.
+    - The pages are indexable and carry `ItemList` structured data.
+  - **How ranking works** at `/how-ranking-works`. It's generated from the exact constants the code ranks with, so it can't drift from them.
+  - **README card** at `/@handle/2026/card.svg`. It's a static SVG with every value escaped and a strict CSP. "Copy README card" in the share menu gives the Markdown.
+  - **Sitemap** at `/sitemap.xml`. It lists the landing page, How ranking works, the overall board, language boards with 5+ wraps, and only the wraps that may be indexed (claimed, eligible, visible, not empty). There's also a `robots.txt`.
+- Decided by: Mojeeb (spec §4.3, §4.5, §7.2, §9; "continue from where you stop"). Thresholds and page sizes are the agent's.
+- Why: the "I'll outship you" loop, boards as on-ramps, and a public formula.
+- Rejected: indexing head-to-heads or unclaimed wraps (privacy decision); removing hidden rows from boards (it would renumber everyone and make places wrong).
+- Evidence: `src/lib/wrapped/versus.ts`, `store.ts` (`boardPage`, `boardLanguages`, `indexableWraps`), `readme-card.ts` and their tests; `src/app/wrapped/**`; `src/app/api/wrapped/**`; `worker.js` (`wrappedFileRoute`).
+- Defensible to: users — every board place and every head-to-head number is real and live.
+- Revisit when: the boards pass a few thousand wraps (precomputed pages may then be needed).
+
 ## 2026-11-30 — wrapped.outship.dev goes live: routing, landing, public wraps, sharing
 - Decision:
   - **Routing.** `wrapped.outship.dev` serves the `/wrapped` pages from its root, the same way Word works (`src/lib/wrapped/routing.ts`). On outship.dev, `/wrapped/*` permanently redirects to the subdomain, and `2026.outship.dev` 301-redirects to `wrapped.outship.dev/2026`.

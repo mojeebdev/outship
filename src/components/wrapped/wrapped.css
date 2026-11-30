@@ -429,3 +429,14 @@
   min-width: 11em;
 }
 .wr-share__menu .wr-btn { justify-content: center; }
+.wr-challenge-inline { display: flex; gap: 6px; }
+.wr-challenge-inline input {
+  min-height: 44px;
+  width: 11em;
+  padding: 0 1em;
+  border: 1px solid var(--wr-ink);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--wr-ink);
+  font-size: 16px;
+}
