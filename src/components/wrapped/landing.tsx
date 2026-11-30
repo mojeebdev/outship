@@ -11,6 +11,9 @@ import { countEvent, recentWraps, wrappedCount } from "@/lib/wrapped/store";
 import { RecentlyWrapped } from "./recently-wrapped";
 import { WrappedFooter, WrappedHeader } from "./site-chrome";
 
+/** Outship's own sign-up (the same as "connect with github" on outship.dev); joining also claims your wrap. */
+const JOIN_HREF = "https://outship.dev/api/auth/github/login";
+
 const ERRORS: Record<string, string> = {
   invalid: "That isn't a GitHub username. Use the name from github.com/username.",
 };
@@ -86,6 +89,19 @@ export async function WrappedLanding({ error, via = null }: { error: string | nu
         </div>
       </section>
 
+
+      <section className="wrw-join" aria-labelledby="wrw-join-h">
+        <h2 id="wrw-join-h">
+          Seeing <span className="wrw-tag">unclaimed</span> next to your name?
+        </h2>
+        <p>
+          It just means you haven&apos;t joined Outship yet. It never stops you getting your Wrapped. Join, and Outship keeps counting
+          what you ship all year: daily streaks, a public profile, and receipts you can put onchain on Base.
+        </p>
+        <a className="wrw-join__cta" href={JOIN_HREF}>
+          Join Outship with GitHub
+        </a>
+      </section>
 
       <WrappedFooter />
     </div>

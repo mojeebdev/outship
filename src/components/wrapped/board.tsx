@@ -135,7 +135,8 @@ export async function Board({ language, page, country = null }: { language: stri
         )}
 
         <p className="wrw-depth">
-          &ldquo;Unclaimed&rdquo; means its owner hasn&apos;t signed in yet. Anyone can ask us to hide or delete a wrap at{" "}
+          &ldquo;Unclaimed&rdquo; means that builder hasn&apos;t joined Outship yet; it never stops anyone getting their Wrapped.{" "}
+          <a href="https://outship.dev/api/auth/github/login">Join Outship with GitHub</a>. Anyone can ask us to hide or delete a wrap at{" "}
           <a href="mailto:support@mail.outship.dev">support@mail.outship.dev</a>.
         </p>
       </main>

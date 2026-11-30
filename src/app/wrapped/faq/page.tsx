@@ -95,6 +95,17 @@ const FAQS: { heading: string; faqs: Faq[] }[] = [
         ),
       },
       {
+        q: "What does \"unclaimed\" mean?",
+        text: "That builder hasn't joined Outship yet. It never stops anyone getting their Wrapped. Joining with GitHub claims your wrap, and Outship then keeps counting what you ship all year: streaks, a public profile and receipts you can put onchain on Base.",
+        answer: () => (
+          <>
+            That builder hasn&apos;t joined Outship yet. It never stops anyone getting their Wrapped.{" "}
+            <a href="https://outship.dev/api/auth/github/login">Joining with GitHub</a> claims your wrap, and Outship then keeps counting
+            what you ship all year: streaks, a public profile and receipts you can put onchain on Base.
+          </>
+        ),
+      },
+      {
         q: "Who am I ranked against?",
         text: "Everyone who has a wrap on Outship Wrapped this year, not every developer on GitHub. Ranks are live, so they move as more builders wrap.",
       },
