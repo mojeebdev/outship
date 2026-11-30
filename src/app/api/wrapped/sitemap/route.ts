@@ -23,6 +23,7 @@ export async function GET() {
   const urls: { loc: string; lastmod?: string }[] = [
     { loc: `/${WRAP_YEAR}` },
     { loc: "/how-ranking-works" },
+    { loc: "/faq" },
     { loc: boardPath(null) },
     ...languages.map((entry) => ({ loc: `/leaderboard/lang/${languageSlug(entry.language)}` })),
     ...countries.map((entry) => ({ loc: boardPath(null, 1, entry.country) })),

@@ -152,3 +152,14 @@
 .wrv-table td[data-won="true"]::after { content: " ●"; font-size: 10px; vertical-align: middle; }
 .wrv-tally { color: var(--wr-muted); font-size: 15px; }
 .wrv-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* FAQ (/faq): one question per row, opened in place. */
+.wrw-faq { display: flex; flex-direction: column; gap: 10px; }
+.wrw-faq details { border: 1px solid var(--wr-line); border-radius: 16px; background: #ffffff; }
+.wrw-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 14px 18px; font-size: 17px; font-weight: 500; cursor: pointer; list-style: none; }
+.wrw-faq summary::-webkit-details-marker { display: none; }
+.wrw-faq summary::after { content: "+"; flex-shrink: 0; font-size: 22px; line-height: 1; color: var(--wr-blue); transition: transform 150ms ease; }
+.wrw-faq details[open] summary::after { transform: rotate(45deg); }
+.wrw-faq summary:focus-visible { outline: 3px solid var(--wr-blue); outline-offset: 2px; border-radius: 16px; }
+.wrw-faq details p { padding: 0 18px 16px; color: var(--wr-muted); }
+@media (prefers-reduced-motion: reduce) { .wrw-faq summary::after { transition: none; } }

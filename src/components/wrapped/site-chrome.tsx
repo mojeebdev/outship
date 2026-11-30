@@ -16,6 +16,7 @@ export function WrappedHeader({ base }: { base: WrappedBasePath }) {
       <nav className="wrw-nav" aria-label="Outship Wrapped">
         <a href={wrappedHref(base, "/leaderboard")}>Leaderboard</a>
         <a href={wrappedHref(base, "/how-ranking-works")}>How ranking works</a>
+        <a href={wrappedHref(base, "/faq")}>FAQ</a>
       </nav>
     </header>
   );
