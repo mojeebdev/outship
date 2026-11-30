@@ -32,8 +32,12 @@ string githubLogin,uint16 year,uint16 score,string tier,uint32 contributions,uin
    OUTSHIP_OWNER=0x... OUTSHIP_SIGNER=0xa1c01560D74d6c8eB7B48A1A6Ee47BD13b61CfDD \
      forge script script/DeployWrapped.s.sol --rpc-url https://mainnet.base.org --account deployer --broadcast
    ```
-   (Or deploy from Remix with the same compiler settings as `foundry.toml`, then register the schema at
-   base.easscan.org with the resolver address, non-revocable.)
+   Or deploy from Remix: open `contracts/flat/OutshipWrappedResolver.flat.sol` (one file with OpenZeppelin 4.9.3
+   and eas-contracts v1.3.0 inlined, the versions pinned in `contracts/lib`; it compiles to the same runtime code).
+   Don't paste `src/OutshipWrappedResolver.sol` into Remix: Remix fetches the newest OpenZeppelin (5.x), which
+   fails ("No arguments passed to the base constructor", "mcopy ... Cancun"). Compiler 0.8.27, EVM paris,
+   optimizer on, 200 runs. Constructor: EAS `0x4200000000000000000000000000000000000021`, owner, signer. Then
+   register the schema at base.easscan.org with the resolver address, non-revocable.
 3. Put the printed resolver address and schema UID in `WRAPPED_DEPLOYMENTS.base` in `src/lib/web3/eas.ts`
    (or set `NEXT_PUBLIC_WRAPPED_RESOLVER` / `NEXT_PUBLIC_WRAPPED_SCHEMA_UID` for the build), merge, deploy.
 4. Run migration `0029_wrapped_attestations.sql` (`npx wrangler d1 migrations apply DB --remote`).
