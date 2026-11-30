@@ -26,8 +26,12 @@ export function Mark({ className }: { className?: string }) {
   return <LogoMark className={`wr-mark ${className ?? ""}`} aria-label="Outship" role="img" />;
 }
 
-function DataNote({ stats }: { stats: WrapStats }) {
-  return <p className="wr-note">Based on public GitHub data, {windowLabel(stats)}, {stats.year}.</p>;
+function DataNote({ stats, ai = false }: { stats: WrapStats; ai?: boolean }) {
+  return (
+    <p className="wr-note">
+      Based on public GitHub data, {windowLabel(stats)}, {stats.year}.{ai ? " Line written by AI from these numbers." : ""}
+    </p>
+  );
 }
 
 function Avatar({ stats, className }: { stats: WrapStats; className?: string }) {
@@ -39,7 +43,7 @@ function Avatar({ stats, className }: { stats: WrapStats; className?: string }) 
 }
 
 
-export function ColdOpenSlide({ stats }: { stats: WrapStats }) {
+export function ColdOpenSlide({ stats, aiOpening = null }: { stats: WrapStats; aiOpening?: string | null }) {
   return (
     <Reveal className="wr-slide wr-open">
       <div className="wr-open__glow" aria-hidden="true" />
@@ -54,10 +58,10 @@ export function ColdOpenSlide({ stats }: { stats: WrapStats }) {
           {stats.contributions > 0 ? " shipped." : "."}
         </h2>
         <p className="wr-open__line wr-rise" style={{ "--d": "260ms" } as React.CSSProperties}>
-          {openingLine(stats)}
+          {aiOpening ?? openingLine(stats)}
         </p>
       </div>
-      <DataNote stats={stats} />
+      <DataNote stats={stats} ai={!!aiOpening} />
     </Reveal>
   );
 }

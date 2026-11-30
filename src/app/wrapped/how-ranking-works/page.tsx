@@ -153,6 +153,21 @@ export default async function HowRankingWorks() {
         </section>
 
         <section>
+          <h2>How it&apos;s made</h2>
+          <ul>
+            <li>
+              Every number comes from GitHub&apos;s public API, read live for each wrap. Nothing is estimated or rounded up.
+            </li>
+            <li>
+              Some story lines (the opening line, a persona line and one line per project) are written by an AI model (Claude Haiku,
+              through OpenRouter) from your verified numbers only. Every line is checked before it shows: a number that isn&apos;t yours,
+              a rank claim or hype throws the line away, and the story keeps its plain wording. Slides with an AI line say so.
+            </li>
+            <li>Prompt engineering by Mojeeb Titilayo (BlindspotLab).</li>
+          </ul>
+        </section>
+
+        <section>
           <h2>The data</h2>
           <ul>
             <li>Public GitHub data from January 1 to today, refreshed at most once a day, final after December 31.</li>

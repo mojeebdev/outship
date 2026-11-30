@@ -203,6 +203,12 @@ export default function PrivacyPage() {
             github.
           </p>
           <p>
+            a few lines in a wrap&apos;s story are written by an AI model,
+            through openrouter, from that wrap&apos;s public numbers and public
+            repository names and descriptions only; private counts are never
+            sent. slides with an AI-written line say so.
+          </p>
+          <p>
             if you sign in with github, the temporary token from that sign-in
             is also used once to rebuild your own wrap, so it can include the
             private contribution counts github shows you. counts only, never
@@ -267,6 +273,7 @@ export default function PrivacyPage() {
           <ul className="flex list-disc flex-col gap-1 pl-5">
             <li>cloudflare: hosting, our database, sending email, and optional cookieless page-view counts if you allow analytics</li>
             <li>github: sign-in, and the ship data its app sends us</li>
+            <li>openrouter: writes a few short lines for outship wrapped from a wrap&apos;s public numbers and public repository names; nothing private is sent</li>
             <li>base and the ethereum attestation service: attestations you choose to make</li>
             <li>zoho: our support inbox</li>
           </ul>

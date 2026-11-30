@@ -5,6 +5,27 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 — AI-written lines on, through OpenRouter, with Claude Haiku 5.5
+- Decision:
+  - **What's written:** the opening line, one persona line and one line per top project are written by `anthropic/claude-haiku-5.5` on OpenRouter.
+  - **Live price on 2026-11-30:** $0.10 per million input tokens and $0.50 per million output tokens, about $0.00014 a wrap, so the current $6.80 credit covers roughly 50,000 wraps.
+  - **What the model sees:** verified public facts only. Never private counts.
+  - **What's thrown away:** any line with a number not in those facts, a rank or percentile claim, a spelled-out number, a link, an emoji, hype or a superlative about the person. That line falls back to its template.
+  - **Caching:** lines are stored with the wrap (migration 0028) and rewritten or cleared on every new GitHub fetch, so they never outlive their numbers.
+  - **Spending guards:** a daily cap (default 2,000 calls, about $0.30), plus a 402 (out of credit), any error or a 2.5 s wait all fall back to the templates. Money can't stop a wrap.
+  - **Disclosure:** slides with an AI line say so.
+  - **Tone:** second person, plain, confident, no hype, at most 140 characters.
+  - **Credit:** prompt engineering by Mojeeb Titilayo (BlindspotLab).
+- Decided by: Mojeeb (2026-11-30: "go with your recommendation… we're going to use open router… which model won't break me"). Model choice and guards are agent recommendations he accepted.
+- Why: lines that read like a person wrote them make the story worth sharing, without any number that isn't real.
+- Rejected:
+  - Anthropic's API directly (Mojeeb chose OpenRouter).
+  - mistral-nemo, about 6× cheaper but noticeably weaker writing.
+  - Free models (rate limits too low for a launch spike).
+- Evidence: `src/lib/wrapped/ai-lines.ts` and its tests (including a prompt injection planted in a repo description); OpenRouter `/api/v1/models` pricing read on 2026-11-30.
+- Defensible to: users / regulators — AI writes only from facts it was given, every line is checked, AI lines are labelled, and the privacy policy names OpenRouter.
+- Revisit when: real cost per call from the logs differs from the estimate, or credit runs low.
+
 ## 2026-11-30 — Country boards on at launch; partial GitHub answers are never saved
 - Decision:
   - **Country ranks and boards** are live at `/leaderboard/country/{code}`.
