@@ -25,7 +25,7 @@ export type RouteDecision =
   /** Serve a different path without changing the URL in the browser. */
   | { kind: "rewrite"; pathname: string }
   /** Send the visitor somewhere else. `location` may be relative or absolute. */
-  | { kind: "redirect"; location: string; status: 308 };
+  | { kind: "redirect"; location: string; status: 302 | 308 };
 
 /**
  * True for `/word` and `/word/...`, false for `/wordpress`.

@@ -1,8 +1,10 @@
 /**
  * Hostname routing for this app.
  *
- * outship.dev keeps serving everything exactly as before, except `/word`,
- * which now redirects to Word's canonical home. word.outship.dev is mapped
+ * outship.dev keeps serving everything exactly as before, except `/word`
+ * and `/wrapped`, which redirect to Word's and Wrapped's canonical homes.
+ * wrapped.outship.dev is mapped onto the `/wrapped` subtree the same way
+ * (src/lib/wrapped/routing.ts). word.outship.dev is mapped
  * onto the `/word` subtree so Word's pages are served from the root of its own
  * hostname while the public URL stays on word.outship.dev.
  *
@@ -19,6 +21,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { SIGNED_IN_HINT_COOKIE, SIGNED_IN_HINT_MAX_AGE_SECONDS } from "@/lib/auth/signed-in-hint";
 import { decideRoute } from "@/lib/word/routing";
+import { decideWrappedRoute } from "@/lib/wrapped/routing";
 
 export const config = {
   /**
@@ -57,11 +60,11 @@ export function proxy(request: NextRequest) {
 }
 
 function route(request: NextRequest): NextResponse {
-  const decision = decideRoute(
-    request.headers.get("host"),
-    request.nextUrl.pathname,
-    request.nextUrl.search,
-  );
+  const host = request.headers.get("host");
+  // Outship Wrapped's hostname first (src/lib/wrapped/routing.ts), then Word's.
+  const wrapped = decideWrappedRoute(host, request.nextUrl.pathname, request.nextUrl.search);
+  const decision =
+    wrapped.kind === "pass" ? decideRoute(host, request.nextUrl.pathname, request.nextUrl.search) : wrapped;
 
   switch (decision.kind) {
     case "redirect":

@@ -66,11 +66,18 @@ function mtaStsResponse(request) {
 const WWW_HOST = "www.outship.dev";
 const APEX_ORIGIN = "https://outship.dev";
 
+// 2026.outship.dev is a short alias for Outship Wrapped's 2026 edition.
+const EDITION_HOST = "2026.outship.dev";
+const EDITION_URL = "https://wrapped.outship.dev/2026";
+
 const worker = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.hostname === WWW_HOST) {
       return Response.redirect(`${APEX_ORIGIN}${url.pathname}${url.search}`, 301);
+    }
+    if (url.hostname === EDITION_HOST) {
+      return Response.redirect(`${EDITION_URL}${url.search}`, 301);
     }
     if (url.hostname === MTA_STS_HOST) {
       return mtaStsResponse(request);

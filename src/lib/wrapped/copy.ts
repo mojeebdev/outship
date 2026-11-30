@@ -72,3 +72,25 @@ export function rankSummary(rank: RankView | null, stats: WrapStats): {
     countdown: headline.percent !== null ? countdownSteps(headline.percent) : [],
   };
 }
+
+/**
+ * The prefilled X post (spec §7.3), from real numbers and the true headline
+ * rank only. Without a headline rank it leads with the year itself, never a
+ * weak percentile.
+ */
+export function shareText(stats: WrapStats, rank: RankView | null, url: string): string {
+  const facts = [
+    stats.activeDays > 0 ? `${n(stats.activeDays)} active days` : null,
+    stats.releases && stats.releases.count > 0
+      ? `${n(stats.releases.count)}${stats.releases.atLeast ? "+" : ""} release${stats.releases.count === 1 ? "" : "s"} shipped`
+      : stats.pullRequestsMerged
+        ? `${n(stats.pullRequestsMerged)} pull request${stats.pullRequestsMerged === 1 ? "" : "s"} merged`
+        : null,
+  ].filter((fact): fact is string => fact !== null);
+  const headline = rank?.status === "ranked" && rank.headline ? rank.headline : null;
+  const lead = headline
+    ? `${headline.text.replace(/ on Outship( so far)?$/, "")} on @outshipdev${headline.soFar ? " so far" : ""} this year.`
+    : `My ${stats.year} on @outshipdev.`;
+  const body = facts.length > 0 ? ` ${facts.join(", ")}.` : "";
+  return `${lead}${body} Here's my ${stats.year} Wrapped. Think you outshipped me? ${url} #OutshipWrapped`;
+}
