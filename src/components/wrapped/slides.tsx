@@ -15,6 +15,7 @@ import { DEPTH_COPY, type Depth } from "@/lib/wrapped/depth";
 import { CountUp, Reveal } from "./motion";
 import { ShareButton } from "./share-button";
 import { ChallengeButton } from "./challenge-button";
+import { VisibilityButton } from "./visibility-button";
 
 const n = (value: number) => value.toLocaleString("en-US");
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -284,6 +285,7 @@ export function FinalCardSlide({
   downloadHref,
   share = null,
   challengeAction = null,
+  canHide = false,
 }: {
   stats: WrapStats;
   breakdown: ScoreBreakdown;
@@ -293,6 +295,8 @@ export function FinalCardSlide({
   downloadHref: string;
   /** Where "Challenge a friend" submits (the /go route); null hides it. */
   challengeAction?: string | null;
+  /** The signed-in owner can hide their wrap from here. */
+  canHide?: boolean;
   /** Null on the review page: sharing only happens from a public wrap URL. */
   share?: { url: string; text: string; title: string; tier: string; readme?: string } | null;
 }) {
@@ -321,6 +325,11 @@ export function FinalCardSlide({
         )}
       </div>
       {!share && <p className="wr-final__pending">Sharing works from the public wrap page.</p>}
+      {canHide && (
+        <div className="wr-final__owner">
+          <VisibilityButton hidden={false} />
+        </div>
+      )}
       <DepthLine depth={depth} className="wr-final__pending" />
       {persona && <p className="wr-final__why">{persona.name}, because {persona.because}.</p>}
       <DataNote stats={stats} />

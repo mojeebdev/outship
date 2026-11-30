@@ -38,7 +38,7 @@ const CACHE_VERSION = "v2";
 const OWNER_ACCOUNTS = ["blindspotlab-limited"];
 
 export type WrapResult =
-  | { ok: true; stats: WrapStats; snapshot: Snapshot | null; cached: boolean }
+  | { ok: true; stats: WrapStats; snapshot: Snapshot | null; cached: boolean; /** True only when this request made a wrap that didn't exist before. */ created?: boolean }
   | { ok: false; reason: "queued"; position: number }
   | FetchFailure;
 
@@ -158,7 +158,7 @@ export async function loadWrap(rawHandle: string, request: Request | null, year 
       // Uncached is fine.
     }
   }
-  return { ok: true, stats: result.stats, snapshot: result.snapshot, cached: false };
+  return { ok: true, stats: result.stats, snapshot: result.snapshot, cached: false, created: !existing };
 }
 
 /** Live rank for a stored wrap, or null if it isn't stored (or storage isn't there yet). */

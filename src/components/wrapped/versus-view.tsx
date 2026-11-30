@@ -86,11 +86,13 @@ export async function VersusView({ a, b, base, publicUrl }: { a: string; b: stri
               <tr key={row.id}>
                 <td data-won={row.winner === "a" ? "true" : "false"}>
                   {n(row.a)}
+                  {row.aAtLeast ? "+" : ""}
                   {row.suffix ?? ""}
                 </td>
                 <th scope="row">{row.label}</th>
                 <td data-won={row.winner === "b" ? "true" : "false"}>
                   {n(row.b)}
+                  {row.bAtLeast ? "+" : ""}
                   {row.suffix ?? ""}
                 </td>
               </tr>

@@ -321,3 +321,61 @@ test("the README card is static SVG with every value escaped", async () => {
     "[![@Ada's 2026 Wrapped on Outship](https://wrapped.outship.dev/@ada/2026/card.svg)](https://wrapped.outship.dev/@ada/2026)",
   );
 });
+
+test("Outship builders are queued once, hidden ones never, and signed-in ones count as claimed", async () => {
+  const { enqueueOutshipBuilders, claimOutshipBuilders, setHidden, nextJobs } = await import("../store");
+  const db = d1(migratedDb());
+  const add = (id: string, login: string, hidden: number, claimed: boolean) =>
+    db
+      .prepare(`INSERT INTO "Builder" ("id", "githubId", "githubLogin", "hidden", "claimedAt", "updatedAt") VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`)
+      .bind(id, Number(id.slice(1)), login, hidden, claimed ? "2026-11-01T00:00:00Z" : null)
+      .run();
+  await add("b1", "Ada", 0, true);
+  await add("b2", "bob", 0, false);
+  await add("b3", "hidey", 1, true);
+  await add("b4", "done", 0, true);
+  await saveSnapshot(db, busy("done", 0.5), { source: "PUBLIC" });
+
+  assert.equal(await enqueueOutshipBuilders(db, 2026, 10), 2, "ada and bob: not hidden, no wrap yet");
+  assert.deepEqual((await nextJobs(db, 10)).map((job) => job.login).sort(), ["ada", "bob"]);
+  assert.equal(await enqueueOutshipBuilders(db, 2026, 10), 0, "never queued twice");
+
+  assert.equal(await claimOutshipBuilders(db, 2026), 1, "done signed in to Outship");
+  assert.equal((await getSnapshot(db, "done", 2026))!.claimed, true);
+
+  assert.equal(await setHidden(db, "DONE", true), 1);
+  assert.equal((await getSnapshot(db, "done", 2026))!.hidden, true);
+  await setHidden(db, "done", false);
+  assert.equal((await getSnapshot(db, "done", 2026))!.hidden, false);
+});
+
+test("head-to-head never names a winner a lower bound can't prove", async () => {
+  const { compare } = await import("../versus");
+  const a = busy("ada", 0.9);
+  const b = busy("bob", 0.4);
+  const rel = (x: WrapStats, count: number, atLeast: boolean) => ({ ...x, releases: { count, atLeast } });
+  const releases = (x: WrapStats, y: WrapStats) => compare(x, y).categories.find((row) => row.id === "releases")!;
+  assert.equal(releases(rel(a, 11, true), rel(b, 0, false)).winner, "a", "11+ beats 0");
+  assert.equal(releases(rel(a, 20, true), rel(b, 25, false)).winner, "unknown", "20+ against 25 could go either way");
+  assert.equal(releases(rel(a, 30, false), rel(b, 20, true)).winner, "unknown", "30 against 20+: 20+ might pass 30");
+  assert.equal(releases(rel(a, 20, true), rel(b, 20, true)).winner, "unknown");
+  assert.equal(releases(rel(a, 20, true), rel(b, 5, false)).aAtLeast, true);
+});
+
+test("the metrics report counts, never guesses a ratio", async () => {
+  const { metricsReport } = await import("../metrics-report");
+  const rows = [
+    { day: "2026-12-01", event: "landing", channel: "", tier: "", count: 100 },
+    { day: "2026-12-01", event: "share", channel: "x", tier: "Epic", count: 4 },
+    { day: "2026-12-01", event: "rank_reached", channel: "", tier: "Epic", count: 10 },
+    { day: "2026-12-01", event: "referred_wrap", channel: "x", tier: "", count: 2 },
+    { day: "2026-11-30", event: "landing", channel: "", tier: "", count: 50 },
+  ];
+  const text = metricsReport({ day: "2026-12-01", rows, totals: { wraps: 3, claimed: 1, hidden: 0, underReview: 0, signedIn: 1, queued: 0 } });
+  assert.match(text, /\| Landing views \| 100 \| 150 \|/);
+  assert.match(text, /This day: 0\.50/);
+  assert.match(text, /\| x \| 4 \| 0 \| 2 \|/);
+  assert.match(text, /\| Epic \| 10 \| 4 \| 40% \|/);
+  const empty = metricsReport({ day: "2026-12-02", rows: [], totals: { wraps: 0, claimed: 0, hidden: 0, underReview: 0, signedIn: 0, queued: 0 } });
+  assert.match(empty, /This day: n\/a/, "no shares: n/a, not 0");
+});

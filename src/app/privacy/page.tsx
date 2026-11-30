@@ -209,8 +209,9 @@ export default function PrivacyPage() {
             to stop abuse we use your ip address to rate-limit wrap requests;
             those counters are short-lived and cleared regularly. we count
             visits, wraps and shares as daily totals only, with nothing that
-            identifies you. anyone, with or without an account, can ask us to
-            hide or delete a wrap by writing to{" "}
+            identifies you. if you&apos;re signed in, you can hide your own wrap
+            from its page at any time. anyone, with or without an account, can
+            ask us to hide or delete a wrap by writing to{" "}
             <a href="mailto:support@mail.outship.dev" className="text-base-blue hover:underline">
               support@mail.outship.dev
             </a>

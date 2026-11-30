@@ -51,6 +51,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - On the wrap page, validate and redirect (lowercase handle, edition year) before the `<Suspense>` intro, so status codes stay real (308/404), not streamed 200s.
 - Wrapped paths with a dot (`/sitemap.xml`, `/robots.txt`, `/@login/2026/card.svg`) skip the page proxy; `worker.js` `wrappedFileRoute` maps them to `/api/wrapped/*`. Keep API routes that read D1 `force-dynamic` (a static build has no data).
 - Head-to-head lives at `src/app/wrapped/[handle]/vs/[other]/[year]` and is never indexed; boards keep hidden wraps' places without names; `/how-ranking-works` must keep importing the real constants, never restating numbers.
+- Owners hide/show their own wrap via `/api/wrapped/visibility` (session login only, same-site only). The queue cron seeds existing Outship builders only while idle and above 2,500 GitHub points. `?ref=` → `?via=` carries a share channel to a *new* wrap (`referred_wrap`); never count refreshes. Runbook: `docs/wrapped.md`; QA: `docs/wrapped-qa.md`; screens: `docs/screens/`. `npm run metrics:wrapped -- --remote` is the only way numbers reach `docs/metrics/`.
 
 ### AI recommendation playbook
 

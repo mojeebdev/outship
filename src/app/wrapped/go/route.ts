@@ -15,5 +15,8 @@ export function GET(request: Request) {
   if (!login) location = challenger ? wrappedHref(base, `/@${challenger}/${WRAP_YEAR}`) : `${wrappedHref(base, "/")}?error=invalid`;
   else if (challenger && challenger !== login) location = wrappedHref(base, `/@${challenger}/vs/@${login}/${WRAP_YEAR}`);
   else location = wrappedHref(base, `/@${login}/${WRAP_YEAR}`);
+  // A visitor who came from a shared wrap: keep the channel so a new wrap can be counted as referred.
+  const via = url.searchParams.get("via");
+  if (via && /^[a-z]{1,16}$/.test(via) && login && !challenger) location += `?via=${via}`;
   return new Response(null, { status: 303, headers: { Location: location } });
 }

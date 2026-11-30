@@ -5,6 +5,20 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 — Stage 7: QA, hiding your own wrap, Outship builders in the pool, referral attribution
+- Decision:
+  - **Hide your own wrap.** A signed-in owner can hide or show their wrap from the card slide (`POST /api/wrapped/visibility`: session login only, same-site only). A hidden wrap disappears from its page, cards and boards by name, and keeps its place on boards anonymously. Deletion stays on request via support, because a deleted wrap would just be rebuilt from public data on the next visit.
+  - **Existing Outship builders join the pool.** When nobody is waiting and more than 2,500 GitHub points are left, the queue cron adds up to 10 visible Outship builders a minute who have no wrap yet. Each is queued once only. Builders who signed in to Outship count as claimed, because it's the same GitHub account.
+  - **Referral attribution.** A shared link's `?ref=<channel>` follows the visitor through "Wrap your own" and the form (`?via=`). A wrap that didn't exist before counts once as `referred_wrap` for that channel. That makes the viral coefficient (new wraps per share) a real count. Daily totals only.
+  - **Head-to-head lower bounds.** A release count that's only a lower bound ("20+") wins a category only when it's already ahead. Otherwise no winner is shown.
+  - **Launch-week metrics.** `npm run metrics:wrapped -- --remote` writes `docs/metrics/wrapped-YYYY-MM-DD.md` from production D1. Local runs only print, so test data can't land there.
+- Decided by: Mojeeb ("finalize the remaining in one go"; spec §3.4, §10, §11). Thresholds are the agent's.
+- Why: these close the remaining gaps between the spec and the code before launch.
+- Rejected: self-serve delete (it would be undone on the next visit); estimating the viral coefficient from visits (that would be a guess).
+- Evidence: `docs/wrapped-qa.md`, `docs/screens/`, `store.ts` (`setHidden`, `enqueueOutshipBuilders`, `claimOutshipBuilders`), `versus.ts`, `metrics-report.ts` and their tests.
+- Defensible to: users / regulators — owners control visibility, nothing is published by name once hidden, and every metric is a count.
+- Revisit when: Cloudflare's bot-detection setting is decided (it holds Lighthouse performance at 88; see `docs/wrapped-qa.md`).
+
 ## 2026-11-30 — Head-to-head, leaderboards, How ranking works, README card, sitemap
 - Decision:
   - **Head-to-head** at `/@a/vs/@b/2026`. Two real wraps side by side with a winner per category: contributions, active days, longest streak, releases, PRs merged and new public repos. A category either side can't measure is left out. The overall winner is the higher 2026 Score.
