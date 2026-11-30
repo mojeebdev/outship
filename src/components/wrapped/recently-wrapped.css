@@ -1,0 +1,43 @@
+/* "Recently wrapped" strip (recently-wrapped.tsx). Shared by outship.dev and
+   wrapped.outship.dev; each variant picks up its own site's colours. */
+.rwr { display: flex; flex-direction: column; gap: 16px; }
+.rwr--outship { max-width: 72rem; margin: 0 auto; padding: 0 24px 64px; }
+.rwr--wrapped { --rwr-ink: var(--wr-ink); --rwr-muted: var(--wr-muted); --rwr-line: var(--wr-line); --rwr-accent: var(--wr-blue); --rwr-chip: #ffffff; }
+.rwr--outship { --rwr-ink: var(--void); --rwr-muted: var(--text-muted-1); --rwr-line: var(--border); --rwr-accent: var(--base-blue); --rwr-chip: #ffffff; }
+
+.rwr-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.rwr-head h2 { margin: 0; font-size: 1.5rem; font-weight: 500; color: var(--rwr-ink); }
+.rwr--wrapped .rwr-head h2 { font-size: 20px; }
+.rwr-head p { margin: 0; font-size: 14px; color: var(--rwr-muted); }
+.rwr-head strong { color: var(--rwr-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.rwr-viewport { overflow-x: auto; scrollbar-width: none; }
+.rwr-viewport::-webkit-scrollbar { display: none; }
+.rwr-viewport--scroll {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.rwr-track { display: flex; gap: 10px; width: max-content; margin: 0; padding: 2px 0; list-style: none; }
+.rwr-track--scroll { animation: rwr-scroll var(--rwr-duration, 60s) linear infinite; }
+.rwr-track--scroll:hover,
+.rwr-track--scroll:focus-within { animation-play-state: paused; }
+@keyframes rwr-scroll { to { transform: translateX(calc(-50% - 5px)); } }
+
+.rwr-chip a {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px 6px 6px;
+  border: 1px solid var(--rwr-line); border-radius: 999px; background: var(--rwr-chip);
+  color: var(--rwr-ink); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;
+  transition: border-color 150ms ease;
+}
+.rwr-chip a:hover { border-color: var(--rwr-accent); }
+.rwr-chip a:focus-visible { outline: 2px solid var(--rwr-accent); outline-offset: 2px; }
+.rwr-chip img { width: 28px; height: 28px; border-radius: 999px; background: var(--rwr-line); }
+
+.rwr-cta { align-self: flex-start; color: var(--rwr-accent); font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 0.3em; min-height: 44px; display: inline-flex; align-items: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rwr-track--scroll { animation: none; }
+  .rwr-viewport--scroll { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .rwr-chip[aria-hidden="true"] { display: none; }
+}

@@ -3,6 +3,7 @@ import { SiteShell } from "@/components/site-shell";
 import { FeedSkeleton } from "@/components/skeletons";
 import { Hero } from "@/components/hero";
 import { LiveShipFeed } from "@/components/live-ship-feed";
+import { RecentlyWrappedSection } from "@/components/recently-wrapped-section";
 import { ShipsGrid } from "@/components/ships-grid";
 import { Testimonials } from "@/components/testimonials";
 import { ManifestoTeaser } from "@/components/manifesto-teaser";
@@ -19,6 +20,9 @@ export default function Home() {
       <Hero />
       <Suspense fallback={<FeedSkeleton />}>
         <LiveShipFeed />
+      </Suspense>
+      <Suspense fallback={null}>
+        <RecentlyWrappedSection />
       </Suspense>
       <ShipsGrid />
       <Testimonials />

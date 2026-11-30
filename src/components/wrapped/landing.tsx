@@ -8,7 +8,8 @@ import { jsonLd } from "@/lib/structured-data";
 import { signInHref } from "@/lib/wrapped/depth";
 import { WRAP_YEAR } from "@/lib/wrapped/load";
 import { WRAPPED_CANONICAL_ORIGIN, wrappedBasePathFor, wrappedHref } from "@/lib/wrapped/routing";
-import { countEvent, wrappedCount } from "@/lib/wrapped/store";
+import { countEvent, recentWraps, wrappedCount } from "@/lib/wrapped/store";
+import { RecentlyWrapped } from "./recently-wrapped";
 import { WrappedFooter, WrappedHeader } from "./site-chrome";
 
 const ERRORS: Record<string, string> = {
@@ -19,7 +20,10 @@ export async function WrappedLanding({ error, via = null }: { error: string | nu
   const host = (await headers()).get("host");
   const base = wrappedBasePathFor(host);
   const { env, ctx } = await getCloudflareContext({ async: true });
-  const count = await wrappedCount(env.DB, WRAP_YEAR).catch(() => null);
+  const [count, recent] = await Promise.all([
+    wrappedCount(env.DB, WRAP_YEAR).catch(() => null),
+    recentWraps(env.DB, WRAP_YEAR).catch(() => []),
+  ]);
   ctx.waitUntil(countEvent(env.DB, "landing").catch(() => undefined));
 
   const structured = {
@@ -65,6 +69,8 @@ export async function WrappedLanding({ error, via = null }: { error: string | nu
           </p>
         )}
       </main>
+
+      <RecentlyWrapped variant="wrapped" heading="Recently wrapped" wraps={recent} count={null} hrefFor={(login) => wrappedHref(base, `/@${login}/${WRAP_YEAR}`)} />
 
       <section className="wrw-steps" aria-label="How it works">
         <div>

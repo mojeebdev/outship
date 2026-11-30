@@ -246,6 +246,35 @@ export async function wrappedCount(db: D1Database, year: number): Promise<number
   return count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE "year" = ?`).bind(year));
 }
 
+export type RecentWrap = { login: string; displayLogin: string; avatarUrl: string };
+
+/** GitHub's own avatar host only; anything else falls back to github.com/{login}.png. */
+function avatarFor(login: string, stored: string | null): string {
+  if (stored && /^https:\/\/avatars\.githubusercontent\.com\//.test(stored)) {
+    return `${stored}${stored.includes("?") ? "&" : "?"}s=64`;
+  }
+  return `https://github.com/${encodeURIComponent(login)}.png?size=64`;
+}
+
+/**
+ * The latest wraps for the "recently wrapped" strip, newest first. Only wraps
+ * a board would name: hidden wraps (their owner hid them) and wraps held for
+ * review never appear.
+ */
+export async function recentWraps(db: D1Database, year: number, limit = 24): Promise<RecentWrap[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT "login", "displayLogin", json_extract("stats", '$.avatarUrl') AS "avatarUrl"
+         FROM "WrappedSnapshot"
+        WHERE "year" = ? AND "hidden" = 0 AND "eligible" = 1
+        ORDER BY "createdAt" DESC, "login" ASC
+        LIMIT ?`,
+    )
+    .bind(year, limit)
+    .all<{ login: string; displayLogin: string; avatarUrl: string | null }>();
+  return results.map((row) => ({ login: row.login, displayLogin: row.displayLogin, avatarUrl: avatarFor(row.login, row.avatarUrl) }));
+}
+
 // ── GitHub's budget ──────────────────────────────────────────────────────────
 
 export async function recordBudget(db: D1Database, remaining: number | null, resetAt: string | null): Promise<void> {

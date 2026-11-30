@@ -405,3 +405,17 @@ test("country pools: ranked from the public location, opt-out sticks through ref
   await setCountryOptOut(db, "bob", false);
   assert.equal((await getSnapshot(db, "bob", 2026))!.country, "NG");
 });
+
+test("recently wrapped: newest public wraps only, GitHub avatars only", async () => {
+  const { recentWraps, setHidden } = await import("../store");
+  const db = d1(migratedDb());
+  const at = (minutes: number) => new Date(Date.parse("2026-11-30T06:00:00Z") + minutes * 60_000);
+  await saveSnapshot(db, stats("Older", { avatarUrl: "https://avatars.githubusercontent.com/u/1?v=4" }), { source: "PUBLIC", cost: 1, now: at(0) });
+  await saveSnapshot(db, stats("Newer", { avatarUrl: "https://evil.example/x.png" }), { source: "PUBLIC", cost: 1, now: at(5) });
+  await saveSnapshot(db, stats("Hider"), { source: "PUBLIC", cost: 1, now: at(9) });
+  await setHidden(db, "hider", true);
+  const rows = await recentWraps(db, 2026);
+  assert.deepEqual(rows.map((row) => row.displayLogin), ["Newer", "Older"]);
+  assert.equal(rows[0].avatarUrl, "https://github.com/newer.png?size=64");
+  assert.equal(rows[1].avatarUrl, "https://avatars.githubusercontent.com/u/1?v=4&s=64");
+});
