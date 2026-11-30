@@ -53,7 +53,8 @@ export function topPercent(position: number, size: number): number {
 }
 
 function poolNoun(rank: PoolRank): string {
-  return rank.kind === "language" && rank.language ? `${rank.language} builders` : "builders";
+  const builders = rank.size === 1 ? "builder" : "builders";
+  return rank.kind === "language" && rank.language ? `${rank.language} ${builders}` : builders;
 }
 
 export function rankLine(rank: PoolRank): RankLine {

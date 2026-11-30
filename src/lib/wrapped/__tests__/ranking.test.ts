@@ -80,6 +80,7 @@ test("topPercent rounds up and stays within 1–100", () => {
 test("percentiles only for big pools; small pools show position so far", () => {
   assert.equal(rankLine({ kind: "global", position: 1_204, size: 38_911 }).text, "Top 4% of builders on Outship");
   assert.equal(rankLine({ kind: "global", position: 12, size: 37 }).text, "#12 of 37 builders on Outship so far");
+  assert.equal(rankLine({ kind: "global", position: 1, size: 1 }).text, "#1 of 1 builder on Outship so far");
   assert.equal(rankLine({ kind: "language", language: "Rust", position: 3, size: 60 }).text, "Top 5% of Rust builders on Outship");
   assert.equal(rankLine({ kind: "language", language: "Rust", position: 3, size: MIN_POOL.language - 1 }).percent, null);
 });
