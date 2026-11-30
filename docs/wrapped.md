@@ -29,7 +29,8 @@ A recap of a builder's 2026 on GitHub that ends with a rank. It's served from th
 
 - **Cloudflare custom domains:** `wrapped.outship.dev` and `2026.outship.dev` (both added).
 - **GitHub App `outshipdev`:** callback URLs for `https://outship.dev/api/auth/github/callback` and `https://wrapped.outship.dev/api/auth/github/callback` (both added). One webhook, unchanged.
-- **D1 migration `0026_wrapped.sql`:** applied.
+- **D1 migrations:** `0026_wrapped.sql` applied; `0027_wrapped_country.sql` (country ranks) and `0028_wrapped_ai_lines.sql` (AI lines) to run with `npx wrangler d1 migrations apply DB --remote`.
+- **AI lines (OpenRouter):** add the `OPENROUTER_API_KEY` secret on the Worker (Cloudflare dashboard → Workers → outship → Settings → Variables and secrets → Add, type Secret). Optional variables: `WRAPPED_AI_MODEL` (default `anthropic/claude-haiku-5.5`), `WRAPPED_AI_DAILY_CAP` (default 2000 calls a day) and `WRAPPED_AI=off` to switch the lines off. Without a key, or when OpenRouter runs out of credit, every wrap keeps its template lines; nothing breaks. Worker logs show `wrapped: ai lines=… cost=…` per call. Needs migration `0028`.
 - **Optional `WRAPPED_GITHUB_INSTALLATION_ID`:** pins the App installation that answers public queries. Without it, the live installation on BlindspotLab-Limited or an admin's account is used.
 
 ## Running it

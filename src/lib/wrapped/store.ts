@@ -3,6 +3,7 @@
 // Every function takes the D1 binding, so tests run against SQLite built
 // from the real migrations.
 
+import type { AiLines } from "./ai-lines";
 import { countryFromLocation } from "./country";
 import { eligibility } from "./eligibility";
 import type { WrapStats } from "./metrics";
@@ -36,6 +37,8 @@ export type Snapshot = {
   /** ISO code from the public location (migration 0027), or null. */
   country: string | null;
   countryOptOut: boolean;
+  /** Checked AI-written lines (migration 0028), or null: the templates are used. */
+  aiLines: AiLines | null;
   generatedAt: Date;
 };
 
@@ -54,6 +57,7 @@ type Row = {
   hidden: number;
   country?: string | null;
   countryOptOut?: number;
+  aiLines?: string | null;
   generatedAt: string;
 };
 
@@ -73,8 +77,37 @@ function fromRow(row: Row): Snapshot {
     hidden: Number(row.hidden) === 1,
     country: row.country ?? null,
     countryOptOut: Number(row.countryOptOut ?? 0) === 1,
+    aiLines: parseAiLines(row.aiLines),
     generatedAt: new Date(row.generatedAt),
   };
+}
+
+function parseAiLines(value: string | null | undefined): AiLines | null {
+  if (!value) return null;
+  try {
+    return JSON.parse(value) as AiLines;
+  } catch {
+    return null;
+  }
+}
+
+/** Store a wrap's checked AI lines (skipped before migration 0028). Cleared on every new GitHub fetch. */
+export async function setAiLines(db: D1Database, login: string, year: number, lines: AiLines | null): Promise<void> {
+  try {
+    await db
+      .prepare(`UPDATE "WrappedSnapshot" SET "aiLines" = ? WHERE "login" = ? AND "year" = ?`)
+      .bind(lines && Object.keys(lines).length > 0 ? JSON.stringify(lines) : null, login.toLowerCase(), year)
+      .run();
+  } catch {
+    // migration 0028 not applied yet
+  }
+}
+
+/** AI calls made today (UTC), for the daily cap. */
+export async function aiCallsToday(db: D1Database, now = new Date()): Promise<number> {
+  return count(
+    db.prepare(`SELECT COALESCE(SUM("count"), 0) AS n FROM "WrappedEvent" WHERE "day" = ? AND "event" = 'ai_call'`).bind(now.toISOString().slice(0, 10)),
+  );
 }
 
 /** Is this snapshot still good, or should GitHub be asked again? A finished year never refreshes. */
@@ -277,7 +310,7 @@ export async function finishJob(db: D1Database, id: number, outcome: { ok: true 
 
 // ── funnel counts ────────────────────────────────────────────────────────────
 
-export const FUNNEL_EVENTS = ["landing", "generate", "story_complete", "rank_reached", "share", "referred_visit", "referred_wrap", "claim"] as const;
+export const FUNNEL_EVENTS = ["landing", "generate", "story_complete", "rank_reached", "share", "referred_visit", "referred_wrap", "claim", "ai_call"] as const;
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
 /** One more of an event today (UTC). Aggregate only: nothing about who. */

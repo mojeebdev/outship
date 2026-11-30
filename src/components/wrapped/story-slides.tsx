@@ -21,8 +21,12 @@ function Top({ label }: { label: string }) {
   );
 }
 
-function DataNote({ stats }: { stats: WrapStats }) {
-  return <p className="wr-note">Based on public GitHub data, {windowLabel(stats)}, {stats.year}.</p>;
+function DataNote({ stats, ai = false }: { stats: WrapStats; ai?: boolean }) {
+  return (
+    <p className="wr-note">
+      Based on public GitHub data, {windowLabel(stats)}, {stats.year}.{ai ? " Lines written by AI from these numbers." : ""}
+    </p>
+  );
 }
 
 // ── 2 · the year in numbers ────────────────────────────────────────────────
@@ -145,7 +149,8 @@ export function LanguagesSlide({ stats, rank }: { stats: WrapStats; rank: RankVi
 
 export const hasProjects = (stats: WrapStats) => stats.topRepos.length > 0;
 
-export function ProjectsSlide({ stats }: { stats: WrapStats }) {
+export function ProjectsSlide({ stats, aiLines = null }: { stats: WrapStats; aiLines?: Record<string, string> | null }) {
+  const usedAi = stats.topRepos.some((repo) => aiLines?.[repo.name]);
   return (
     <Reveal className="wr-slide wr-projects">
       <Top label="Your biggest projects" />
@@ -155,7 +160,7 @@ export function ProjectsSlide({ stats }: { stats: WrapStats }) {
             <span className="wr-projects__n">{i + 1}</span>
             <div>
               <p className="wr-projects__name">{repo.name}</p>
-              {repo.description && <p className="wr-projects__desc">{repo.description}</p>}
+              {(aiLines?.[repo.name] ?? repo.description) && <p className="wr-projects__desc">{aiLines?.[repo.name] ?? repo.description}</p>}
               <p className="wr-projects__meta">
                 {n(repo.contributions)} commit contribution{repo.contributions === 1 ? "" : "s"} this year
                 {repo.language ? ` · ${repo.language}` : ""}
@@ -165,14 +170,14 @@ export function ProjectsSlide({ stats }: { stats: WrapStats }) {
           </li>
         ))}
       </ol>
-      <DataNote stats={stats} />
+      <DataNote stats={stats} ai={usedAi} />
     </Reveal>
   );
 }
 
 // ── 7 · developer DNA ──────────────────────────────────────────────────────
 
-export function PersonaSlide({ stats, persona }: { stats: WrapStats; persona: Persona }) {
+export function PersonaSlide({ stats, persona, aiLine = null }: { stats: WrapStats; persona: Persona; aiLine?: string | null }) {
   return (
     <Reveal className="wr-slide wr-persona">
       <Top label="Your developer DNA" />
@@ -184,13 +189,18 @@ export function PersonaSlide({ stats, persona }: { stats: WrapStats; persona: Pe
         <p className="wr-persona__why wr-rise" style={delay(700)}>
           because {persona.because}.
         </p>
+        {aiLine && (
+          <p className="wr-sub wr-rise" style={delay(1000)}>
+            {aiLine}
+          </p>
+        )}
       </div>
       {stats.bestMonth && stats.bestMonth.count > 0 && (
         <p className="wr-sub wr-rise" style={delay(1100)}>
           Your strongest month was {MONTH_NAMES[stats.bestMonth.month]}.
         </p>
       )}
-      <DataNote stats={stats} />
+      <DataNote stats={stats} ai={!!aiLine} />
     </Reveal>
   );
 }

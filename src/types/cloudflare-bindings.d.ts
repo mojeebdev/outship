@@ -28,6 +28,13 @@ declare global {
     // public GitHub queries. Optional: without it, the live installation on
     // BlindspotLab-Limited or an admin's account is used (src/lib/wrapped/load.ts).
     WRAPPED_GITHUB_INSTALLATION_ID?: string;
+    // Outship Wrapped AI-written lines (src/lib/wrapped/ai-lines.ts) through OpenRouter.
+    // Secret: OPENROUTER_API_KEY. Optional: WRAPPED_AI_MODEL (default anthropic/claude-haiku-5.5),
+    // WRAPPED_AI_DAILY_CAP (default 2000 calls a day), WRAPPED_AI="off" to switch the lines off.
+    OPENROUTER_API_KEY?: string;
+    WRAPPED_AI_MODEL?: string;
+    WRAPPED_AI_DAILY_CAP?: string;
+    WRAPPED_AI?: string;
   }
 }
 

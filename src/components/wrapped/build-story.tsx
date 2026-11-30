@@ -2,6 +2,7 @@
 // left out rather than filled in. Seconds per slide drive auto-advance;
 // null means the slide waits for the builder (the challenge form, the card).
 
+import type { AiLines } from "@/lib/wrapped/ai-lines";
 import type { Depth } from "@/lib/wrapped/depth";
 import type { WrapStats } from "@/lib/wrapped/metrics";
 import { personaFor } from "@/lib/wrapped/persona";
@@ -31,6 +32,7 @@ export function buildStorySlides({
   share = null,
   canHide = false,
   ownerCountry = null,
+  ai = null,
 }: {
   stats: WrapStats;
   rank: RankView | null;
@@ -40,17 +42,19 @@ export function buildStorySlides({
   share?: { url: string; text: string; title: string; tier: string; readme?: string } | null;
   canHide?: boolean;
   ownerCountry?: { country: string | null; optedOut: boolean } | null;
+  /** Checked AI-written lines; each falls back to its template when missing. */
+  ai?: AiLines | null;
 }): StorySlide[] {
   const breakdown = scoreYear(stats);
   const persona = personaFor(stats);
   const slides: (StorySlide | null)[] = [
-    { id: "open", label: "Cold open", seconds: 6, node: <ColdOpenSlide stats={stats} /> },
+    { id: "open", label: "Cold open", seconds: 6, node: <ColdOpenSlide stats={stats} aiOpening={ai?.opening ?? null} /> },
     hasNumbers(stats) ? { id: "numbers", label: "Your year in numbers", seconds: 7, node: <NumbersSlide stats={stats} /> } : null,
     hasConsistency(stats) ? { id: "consistency", label: "Consistency", seconds: 8, node: <ConsistencySlide stats={stats} /> } : null,
     hasShipped(stats) ? { id: "shipped", label: "What you shipped", seconds: 7, node: <ShippedSlide stats={stats} /> } : null,
     hasLanguages(stats) ? { id: "languages", label: "Your tech fingerprint", seconds: 7, node: <LanguagesSlide stats={stats} rank={rank} /> } : null,
-    hasProjects(stats) ? { id: "projects", label: "Your biggest projects", seconds: 8, node: <ProjectsSlide stats={stats} /> } : null,
-    persona ? { id: "persona", label: "Your developer DNA", seconds: 7, node: <PersonaSlide stats={stats} persona={persona} /> } : null,
+    hasProjects(stats) ? { id: "projects", label: "Your biggest projects", seconds: 8, node: <ProjectsSlide stats={stats} aiLines={ai?.projects ?? null} /> } : null,
+    persona ? { id: "persona", label: "Your developer DNA", seconds: 7, node: <PersonaSlide stats={stats} persona={persona} aiLine={ai?.persona ?? null} /> } : null,
     { id: "score", label: "Your 2026 Score and rank", seconds: 12, node: <ScoreRevealSlide stats={stats} breakdown={breakdown} rank={rank} depth={depth} /> },
     { id: "challenge", label: "Outship someone", seconds: null, node: <ChallengeSlide stats={stats} action={challengeAction} /> },
     {
