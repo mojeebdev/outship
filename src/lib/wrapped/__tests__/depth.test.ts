@@ -22,11 +22,13 @@ test("return paths stay on Wrapped pages of this site", () => {
 });
 
 test("depth: signed-in owners get depth, visitors get the invitation", () => {
-  const base = { wrapLogin: "Ada", returnPath: "/@ada/2026" };
+  const base = { wrapLogin: "Ada", returnPath: "/@ada/2026", privateContributions: 0 };
   assert.deepEqual(depthFor({ ...base, viewerLogin: "ada", source: "SIGNED_IN" }), { kind: "deep_own" });
   assert.deepEqual(depthFor({ ...base, viewerLogin: null, source: "SIGNED_IN" }), { kind: "deep_other" });
   assert.equal(depthFor({ ...base, viewerLogin: "ADA", source: "PUBLIC" }).kind, "refresh");
   assert.equal(depthFor({ ...base, viewerLogin: null, source: "PUBLIC" }).kind, "connect");
   assert.equal(depthFor({ ...base, viewerLogin: null, source: null }).kind, "connect", "not stored yet: still invite");
   assert.deepEqual(depthFor({ ...base, viewerLogin: "bob", source: "PUBLIC" }), { kind: "none" });
+  // GitHub already shows their private contributions publicly: signing in adds nothing, so no invitation.
+  assert.deepEqual(depthFor({ ...base, viewerLogin: null, source: "PUBLIC", privateContributions: 412 }), { kind: "none" });
 });

@@ -164,6 +164,7 @@ export function DepthLine({ depth, className }: { depth: Depth; className?: stri
         <>
           {" "}
           <a href={depth.href}>{copy.link}</a>
+          {copy.after && <> {copy.after}</>}
         </>
       )}
     </p>

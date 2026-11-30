@@ -15,6 +15,10 @@ Rule: key design, product, data and payment decisions are made by the founder an
 - Decided by: Mojeeb (2026-11-30). He connected GitHub and saw no difference, so asked for this.
 - Why: depth only adds private contribution counts, and those are often already public (GitHub's "show private contributions" setting). "Deeper results" oversold it. Skipping the queue is a real benefit.
 - Revisit when: a signed-in wrap adds something visible beyond the counts.
+- Revised the same day (Mojeeb, "Yes, add it back"):
+  - **Correction:** private contributions do feed the daily calendar, which drives consistency, streak and volume (half the score).
+  - **What returns:** the invitation is back on wrap pages, for visitors who aren't signed in, and only when the wrap shows 0 private contributions (what a profile hiding them looks like). It reads: "Is this you, and do you work in private repos? Sign in with GitHub and your private activity counts toward your streak and score. Numbers only, never repo names."
+  - **Not shown:** where GitHub already shows private contributions publicly, it doesn't appear, because signing in would change nothing. It isn't on the landing page.
 
 ## 2026-11-30 · Wrapped launch note to every builder
 

@@ -126,7 +126,7 @@ export async function WrapStoryView({
     ? await getWrapAttestation((await getCloudflareContext({ async: true })).env.DB, stats.login, stats.year)
     : null;
   const own = viewer !== null && viewer.githubLogin.toLowerCase() === stats.login.toLowerCase();
-  const depth = depthFor({ viewerLogin: viewer?.githubLogin ?? null, wrapLogin: stats.login, source: result.snapshot?.source ?? null, returnPath });
+  const depth = depthFor({ viewerLogin: viewer?.githubLogin ?? null, wrapLogin: stats.login, source: result.snapshot?.source ?? null, returnPath, privateContributions: stats.privateContributions });
   const tier = rank?.status === "ranked" ? (rank.tier?.name ?? "") : "";
   const slides = buildStorySlides({
     stats,
