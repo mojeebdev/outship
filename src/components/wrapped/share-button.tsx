@@ -6,6 +6,8 @@
 
 import { useState } from "react";
 
+const WRAPPED_ANNOUNCEMENT_URL = "https://x.com/MojeebMotion/status/2127294527501140201";
+
 function track(channel: string, tier: string) {
   try {
     void fetch("/api/wrapped/event", {
@@ -41,8 +43,11 @@ export function ShareButton({ url, text, title, tier, readme }: { url: string; t
     setOpen((value) => !value);
   };
 
+  const xText = text.replace(url, withRef(url, "x"));
+  const xShareUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(WRAPPED_ANNOUNCEMENT_URL)}`;
+
   const links: [string, string, string][] = [
-    ["x", "X", `https://x.com/intent/post?text=${encodeURIComponent(text.replace(url, withRef(url, "x")))}`],
+    ["x", "X", xShareUrl],
     ["linkedin", "LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(withRef(url, "linkedin"))}`],
     ["whatsapp", "WhatsApp", `https://wa.me/?text=${encodeURIComponent(text.replace(url, withRef(url, "whatsapp")))}`],
     ["telegram", "Telegram", `https://t.me/share/url?url=${encodeURIComponent(withRef(url, "telegram"))}&text=${encodeURIComponent(text.replace(` ${url}`, ""))}`],
