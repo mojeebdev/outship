@@ -12,7 +12,7 @@ import { adminLogins } from "@/lib/admin-logins";
 import { getDb } from "@/lib/db";
 import { clientIdentifier, consumeRateLimit } from "@/lib/rate-limit";
 import { fetchWrapData, fetchWrapWithToken, normalizeLogin, resolveInstallationId, type FetchFailure, type FetchSuccess } from "./github";
-import { DEFAULT_DAILY_CAP, writeLines, type AiLines } from "./ai-lines";
+import { DEFAULT_DAILY_CAP, reusableLines, writeLines, type AiLines } from "./ai-lines";
 import { buildStats, type WrapStats } from "./metrics";
 import { rankView, type RankView } from "./rank";
 import {
@@ -92,8 +92,14 @@ const AI_WAIT_MS = 2_500;
  * didn't overwrite (a signed-in one) keeps its lines. Never blocks a wrap:
  * after AI_WAIT_MS the templates show and the lines are saved in the background.
  */
-async function withAiLines(db: D1Database, snapshot: Snapshot | null, savedAt: Date): Promise<Snapshot | null> {
+async function withAiLines(db: D1Database, snapshot: Snapshot | null, savedAt: Date, previous: Snapshot | null = null): Promise<Snapshot | null> {
   if (!snapshot || snapshot.generatedAt.getTime() !== savedAt.getTime()) return snapshot;
+  // A refresh whose numbers didn't change keeps its lines: no model call.
+  const kept = previous ? reusableLines(previous.stats, previous.aiLines, snapshot.stats) : null;
+  if (kept) {
+    await stored(() => setAiLines(db, snapshot.login, snapshot.year, kept), undefined);
+    return { ...snapshot, aiLines: kept };
+  }
   const { env, ctx } = await getCloudflareContext({ async: true });
   const work = (async (): Promise<AiLines | null> => {
     if (env.WRAPPED_AI === "off" || !env.OPENROUTER_API_KEY) {
@@ -131,9 +137,10 @@ async function generate(db: D1Database, login: string, year: number): Promise<{ 
   await stored(() => recordBudget(db, fetched.remaining, fetched.resetAt), undefined);
   const stats = buildStats(fetched.json, year);
   if (!stats) return { ok: false, reason: "unavailable" };
+  const previous = await stored(() => getSnapshot(db, login, year), null);
   const savedAt = new Date();
   const saved = await stored(() => saveSnapshot(db, stats, { source: "PUBLIC", cost: fetched.cost, now: savedAt }), null);
-  const snapshot = await withAiLines(db, saved, savedAt);
+  const snapshot = await withAiLines(db, saved, savedAt, previous);
   await stored(() => countEvent(db, "generate"), undefined);
   console.log(`wrapped: built ${stats.login} in ${Date.now() - started}ms, cost ${fetched.cost}`);
   return { ok: true, stats: snapshot?.stats ?? stats, snapshot };
@@ -254,11 +261,13 @@ export async function refreshSignedInWrap(db: D1Database, login: string, accessT
   if (!fetched.ok) return false;
   const stats = buildStats(fetched.json, year);
   if (!stats) return false;
+  const previous = await stored(() => getSnapshot(db, login, year), null);
   const savedAt = new Date();
   const snapshot = await withAiLines(
     db,
     await stored(() => saveSnapshot(db, stats, { source: "SIGNED_IN", cost: fetched.cost, claimed: true, now: savedAt }), null),
     savedAt,
+    previous,
   );
   if (snapshot) await stored(() => countEvent(db, "claim"), undefined);
   return snapshot !== null;

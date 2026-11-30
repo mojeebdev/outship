@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { checkLine, factsFor, parseLines, writeLines } from "../ai-lines";
+import { checkLine, factsFor, parseLines, reusableLines, writeLines } from "../ai-lines";
 import type { WrapStats } from "../metrics";
 
 const stats = {
@@ -72,4 +72,15 @@ test("no key, no credit or a failure never throws: the templates stay", async ()
   assert.deepEqual(result, { ok: true, lines: { opening: "You merged 97 pull requests." }, cost: 0.00012, model: "anthropic/claude-haiku-5.5" });
   assert.equal(sent.model, "anthropic/claude-haiku-5.5");
   assert.ok(!sent.messages![1].content.includes("privateContributions"), "nothing private is sent");
+});
+
+test("a refresh with the same numbers keeps its lines instead of calling the model again", () => {
+  const lines = { opening: "4071 contributions across 268 active days.", persona: "TypeScript, day after day.", projects: { "ada/engine": "The engine behind it all, in TypeScript." } };
+  const nextDay = { ...stats, to: "2026-12-01" } as WrapStats;
+  assert.deepEqual(reusableLines(stats, lines, nextDay), lines);
+  // Any changed number means fresh lines.
+  assert.equal(reusableLines(stats, lines, { ...nextDay, contributions: 4072 } as WrapStats), null);
+  // A line that quoted the old date can't survive a new window.
+  assert.equal(reusableLines(stats, { opening: "Your year through 2026-11-30." }, nextDay), null);
+  assert.equal(reusableLines(stats, null, nextDay), null);
 });

@@ -77,6 +77,41 @@ export function checkLine(line: unknown, facts: ReturnType<typeof factsFor>): st
 }
 
 /** Parse and check the model's reply. Lines that fail are simply left out. */
+/**
+ * The lines a refreshed wrap can keep without asking the model again: only when
+ * every fact except the date window is unchanged, and every old line still
+ * passes checkLine against the new facts (so a line can't cite the old date).
+ */
+export function reusableLines(previous: WrapStats, previousLines: AiLines | null | undefined, next: WrapStats): AiLines | null {
+  if (!previousLines) return null;
+  const { window: _oldWindow, ...before } = factsFor(previous);
+  const { window: _newWindow, ...after } = factsFor(next);
+  if (JSON.stringify(before) !== JSON.stringify(after)) return null;
+  const facts = factsFor(next);
+  const lines: AiLines = {};
+  if (previousLines.opening !== undefined) {
+    const line = checkLine(previousLines.opening, facts);
+    if (!line) return null;
+    lines.opening = line;
+  }
+  if (previousLines.persona !== undefined) {
+    const line = checkLine(previousLines.persona, facts);
+    if (!line) return null;
+    lines.persona = line;
+  }
+  if (previousLines.projects) {
+    const names = new Set(next.topRepos.map((repo) => repo.name));
+    const projects: Record<string, string> = {};
+    for (const [name, text] of Object.entries(previousLines.projects)) {
+      const line = names.has(name) ? checkLine(text, facts) : null;
+      if (!line) return null;
+      projects[name] = line;
+    }
+    lines.projects = projects;
+  }
+  return Object.keys(lines).length > 0 ? lines : null;
+}
+
 export function parseLines(content: string, facts: ReturnType<typeof factsFor>): AiLines {
   let raw: { opening?: unknown; persona?: unknown; projects?: unknown };
   try {
