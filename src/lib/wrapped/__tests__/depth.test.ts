@@ -12,6 +12,8 @@ test("return paths stay on Wrapped pages of this site", () => {
   assert.equal(safeReturnPath("https://evil.example/review-2026"), null);
   assert.equal(safeReturnPath("/\\evil.example"), null);
   assert.equal(safeReturnPath("/profile"), null, "only Wrapped pages");
+  assert.equal(safeReturnPath("/@ada/2026?ref=x"), "/@ada/2026?ref=x", "a public wrap on wrapped.outship.dev");
+  assert.equal(safeReturnPath("/@ada/settings"), null);
   assert.equal(safeReturnPath("/review-2026-evil"), null);
   assert.equal(safeReturnPath(null), null);
   assert.equal(signInHref("/review-2026/story?u=ada"), "/api/auth/github/login?next=%2Freview-2026%2Fstory%3Fu%3Dada");

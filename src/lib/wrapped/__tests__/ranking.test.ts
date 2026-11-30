@@ -250,3 +250,18 @@ test("budget is forgotten once GitHub's hour resets; events aggregate", async ()
     [["generate", "", 2], ["share", "x", 1]],
   );
 });
+
+test("share text uses the true headline rank and real numbers only", async () => {
+  const { shareText } = await import("../copy");
+  const s = stats("ada", { activeDays: 212, releases: { count: 31, atLeast: false } });
+  const top = rankView({ global: { kind: "global", position: 40, size: 1_000 } }, true);
+  assert.equal(
+    shareText(s, top, "https://wrapped.outship.dev/@ada/2026"),
+    "Top 4% of builders on @outshipdev this year. 212 active days, 31 releases shipped. Here's my 2026 Wrapped. Think you outshipped me? https://wrapped.outship.dev/@ada/2026 #OutshipWrapped",
+  );
+  const early = rankView({ global: { kind: "global", position: 3, size: 37 } }, true);
+  assert.match(shareText(s, early, "u"), /^#3 of 37 builders on @outshipdev so far this year\./);
+  const low = rankView({ global: { kind: "global", position: 900, size: 1_000 } }, true);
+  assert.match(shareText(s, low, "u"), /^My 2026 on @outshipdev\. 212 active days/, "no weak percentile in a share");
+  assert.match(shareText(stats("b"), null, "u"), /^My 2026 on @outshipdev\. Here's my 2026 Wrapped/);
+});

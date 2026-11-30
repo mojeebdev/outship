@@ -5,6 +5,22 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 — wrapped.outship.dev goes live: routing, landing, public wraps, sharing
+- Decision:
+  - **Routing.** `wrapped.outship.dev` serves the `/wrapped` pages from its root, the same way Word works (`src/lib/wrapped/routing.ts`). On outship.dev, `/wrapped/*` permanently redirects to the subdomain, and `2026.outship.dev` 301-redirects to `wrapped.outship.dev/2026`.
+  - **Public URLs.** The landing page is at `/` and `/2026` (canonical `/2026`). Each wrap lives at `/@handle/2026` (lowercase). `/@handle` sends to the latest edition with a 302. The landing form posts to `/go`.
+  - **Landing.** One input, one button, and a real count of stored wraps, shown only when the count is above zero.
+  - **Public wrap page.** It plays the full story behind an intro animation that runs while GitHub answers. Its link preview shows the real rank headline. It's indexed only when claimed, eligible, not hidden and not empty; every other wrap is `noindex`.
+  - **Share.** The phone's native share sheet, or X / LinkedIn / WhatsApp / Telegram / copy link. Every link carries `?ref=<channel>`.
+  - **Share copy.** Follows the spec's examples, using only the true headline rank and real numbers. Without a headline rank it reads "My 2026 on @outshipdev." No country variant, because country boards are post-launch.
+  - **Funnel counts.** Daily totals only: landing, generate, rank reached, story completed, share by channel, referred visit.
+- Decided by: Mojeeb (spec §7, §9, §10; added both subdomains 2026-11-29). Share copy follows the spec's own examples; implementation details are the agent's.
+- Why: Wrapped needs its own home and links that sell themselves.
+- Rejected: serving Wrapped from outship.dev paths (duplicate content, and the spec asks for a dedicated host).
+- Evidence: `src/proxy.ts`, `src/lib/wrapped/routing.ts` and its tests, `src/app/wrapped/**`, `src/app/api/wrapped/**`, `worker.js`.
+- Defensible to: users / regulators — unclaimed wraps aren't indexed, share counts carry nothing about who, and every claim in a share is true.
+- Revisit when: head-to-head and leaderboards land (Stage 6, part 2).
+
 ## 2026-11-29 — Depth: signed in gets depth, signed out gets "connect GitHub"
 - Decision:
   - **Signed in and viewing your own wrap:** you see the deeper version, built with your own GitHub token, labelled "Includes your private contribution counts. Counts only, never repo names."

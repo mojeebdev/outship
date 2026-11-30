@@ -13,6 +13,7 @@ import { openingLine, rankSummary, standoutStats } from "@/lib/wrapped/copy";
 import type { RankView } from "@/lib/wrapped/rank";
 import { DEPTH_COPY, type Depth } from "@/lib/wrapped/depth";
 import { CountUp, Reveal } from "./motion";
+import { ShareButton } from "./share-button";
 
 const n = (value: number) => value.toLocaleString("en-US");
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -280,6 +281,7 @@ export function FinalCardSlide({
   rank,
   depth,
   downloadHref,
+  share = null,
 }: {
   stats: WrapStats;
   breakdown: ScoreBreakdown;
@@ -287,6 +289,8 @@ export function FinalCardSlide({
   rank: RankView | null;
   depth: Depth;
   downloadHref: string;
+  /** Null on the review page: sharing only happens from a public wrap URL. */
+  share?: { url: string; text: string; title: string; tier: string } | null;
 }) {
   return (
     <Reveal className="wr-slide wr-final">
@@ -294,9 +298,13 @@ export function FinalCardSlide({
         <WrappedCard stats={stats} breakdown={breakdown} persona={persona} rank={rank} />
       </div>
       <div className="wr-final__actions">
-        <button type="button" className="wr-btn wr-btn--primary" disabled>
-          Share
-        </button>
+        {share ? (
+          <ShareButton {...share} />
+        ) : (
+          <button type="button" className="wr-btn wr-btn--primary" disabled>
+            Share
+          </button>
+        )}
         <a className="wr-btn" href={downloadHref} download>
           Download
         </a>
@@ -304,7 +312,7 @@ export function FinalCardSlide({
           Challenge a friend
         </button>
       </div>
-      <p className="wr-final__pending">Share and Challenge are built in Stage 6.</p>
+      <p className="wr-final__pending">{share ? "Head-to-head challenges are coming next." : "Sharing works from the public wrap page."}</p>
       <DepthLine depth={depth} className="wr-final__pending" />
       {persona && <p className="wr-final__why">{persona.name}, because {persona.because}.</p>}
       <DataNote stats={stats} />

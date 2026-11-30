@@ -47,6 +47,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Ranks are live indexed counts (`store.ts` `poolRanks`), never stored per row. Headline/tier rules live in `rank.ts`; never headline a bottom rank.
 - A public refresh never overwrites a `SIGNED_IN` snapshot. The sign-in callback rebuilds and claims the builder's wrap with their own token (used once, never stored).
 - The `* * * * *` cron drains the queue via `/api/internal/wrapped-queue` (cron-token auth). `/review-2026` is the noindex review page.
+- `wrapped.outship.dev` serves `src/app/wrapped/**` from its root via `src/lib/wrapped/routing.ts` (tested, like Word's). Build links with `wrappedHref(wrappedBasePathFor(host), path)` so they work on the subdomain and under `/wrapped` locally. `2026.outship.dev` redirects in `worker.js`. Cards and funnel events live under `/api/wrapped/*` so they resolve on every host.
+- On the wrap page, validate and redirect (lowercase handle, edition year) before the `<Suspense>` intro, so status codes stay real (308/404), not streamed 200s.
 
 ### AI recommendation playbook
 

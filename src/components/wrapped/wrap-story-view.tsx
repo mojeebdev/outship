@@ -1,0 +1,133 @@
+// Loads one wrap and renders its full-screen story, or an honest notice
+// (queued, not found, hidden...). Shared by the public wrap page
+// (wrapped.outship.dev/@handle/2026) and the review page.
+
+import { headers } from "next/headers";
+import { cache } from "react";
+
+import { LogoMark } from "@/components/icons";
+import { getCurrentBuilder } from "@/lib/auth/current-builder";
+import { shareText } from "@/lib/wrapped/copy";
+import { depthFor, signInHref } from "@/lib/wrapped/depth";
+import { loadRank, loadWrap, type WrapResult } from "@/lib/wrapped/load";
+import { buildStorySlides } from "./build-story";
+import { StoryPlayer } from "./story-player";
+
+const MESSAGES: Record<Exclude<Extract<WrapResult, { ok: false }>["reason"], "queued">, string> = {
+  invalid: "That isn't a GitHub username.",
+  bot: "That's a bot account. Wrapped is for people.",
+  organization: "That's an organization. Wraps are for individual builders, so try one of its members.",
+  not_found: "There's no GitHub user with that name.",
+  unavailable: "GitHub didn't answer just now, so there's nothing to show. Nothing is made up in its place.",
+  rate_limited: "Too many wraps from here right now. Try again in a minute.",
+};
+
+/** One wrap per request: page metadata and the page share this, so GitHub is asked once. */
+export const loadWrapForRequest = cache(async (handle: string) =>
+  loadWrap(handle, new Request("https://outship.dev/wrapped", { headers: await headers() })),
+);
+
+/** The intro that plays while GitHub answers, so the wait is part of the show. */
+export function WrapIntro() {
+  return (
+    <main className="wr wrw-intro" data-theme="paper" aria-busy="true">
+      <LogoMark className="wr-mark wrw-intro__mark" aria-hidden="true" />
+      <p className="wrw-intro__title">Wrapping your 2026</p>
+      <p className="wrw-intro__sub" role="status">
+        Reading your year from GitHub
+      </p>
+    </main>
+  );
+}
+
+export function WrapNotice({ children, backHref, backLabel }: { children: React.ReactNode; backHref: string; backLabel: string }) {
+  return (
+    <main className="wr wrw-notice" data-theme="paper">
+      <div className="wrw-notice__box" role="status">
+        {children}
+      </div>
+      <a className="wrw-link" href={backHref}>
+        {backLabel}
+      </a>
+    </main>
+  );
+}
+
+export async function WrapStoryView({
+  handle,
+  returnPath,
+  homeHref,
+  homeLabel,
+  challengeAction,
+  publicUrl,
+}: {
+  handle: string;
+  /** This page, for "connect GitHub" to come back to. */
+  returnPath: string;
+  /** Where Close / "Wrap your own" goes. */
+  homeHref: string;
+  homeLabel: string;
+  challengeAction: string;
+  /** The canonical public URL: enables Share and funnel counts. Null on review pages. */
+  publicUrl: string | null;
+}) {
+  const [result, viewer] = await Promise.all([
+    loadWrapForRequest(handle),
+    getCurrentBuilder().catch(() => null),
+  ]);
+
+  if (!result.ok) {
+    if (result.reason === "queued") {
+      return (
+        <WrapNotice backHref={homeHref} backLabel={homeLabel}>
+          <p>
+            <strong>You&apos;re #{result.position.toLocaleString("en-US")} in line.</strong> GitHub limits how fast anyone can read its
+            public data, so wraps take turns. Refresh this page to check your place.
+          </p>
+          <p>
+            <a href={signInHref(returnPath)}>Skip the line: sign in with GitHub</a>. Your wrap then uses your own GitHub allowance.
+          </p>
+        </WrapNotice>
+      );
+    }
+    return (
+      <WrapNotice backHref={homeHref} backLabel={homeLabel}>
+        <p>{MESSAGES[result.reason]}</p>
+      </WrapNotice>
+    );
+  }
+  if (result.snapshot?.hidden) {
+    return (
+      <WrapNotice backHref={homeHref} backLabel={homeLabel}>
+        <p>This wrap was hidden by its owner.</p>
+      </WrapNotice>
+    );
+  }
+
+  const { stats } = result;
+  const rank = await loadRank(result.snapshot);
+  const own = viewer !== null && viewer.githubLogin.toLowerCase() === stats.login.toLowerCase();
+  const depth = depthFor({ viewerLogin: viewer?.githubLogin ?? null, wrapLogin: stats.login, source: result.snapshot?.source ?? null, returnPath });
+  const tier = rank?.status === "ranked" ? (rank.tier?.name ?? "") : "";
+  const slides = buildStorySlides({
+    stats,
+    rank,
+    depth,
+    challengeAction,
+    downloadHref: `/api/wrapped/card?u=${encodeURIComponent(stats.login)}&size=story`,
+    share: publicUrl
+      ? { url: publicUrl, text: shareText(stats, rank, publicUrl), title: `@${stats.login}'s ${stats.year} Wrapped`, tier }
+      : null,
+  });
+
+  return (
+    <StoryPlayer
+      slides={slides}
+      closeHref={homeHref}
+      closeLabel={own ? "Home" : homeLabel}
+      title={`@${stats.login}'s ${stats.year} Wrapped`}
+      track={publicUrl !== null}
+      tier={tier}
+    />
+  );
+}

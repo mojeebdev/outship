@@ -19,7 +19,43 @@ function subscribeReduced(onChange: () => void) {
 
 const INTERACTIVE = "a, button, input, textarea, select, label, form";
 
-export function StoryPlayer({ slides, closeHref, title }: { slides: StorySlide[]; closeHref: string; title: string }) {
+/** Counts a funnel step once per page view (daily totals only, nothing about who). */
+function useFunnel(enabled: boolean, slideId: string, isLast: boolean, tier: string) {
+  const sent = useRef(new Set<string>());
+  useEffect(() => {
+    if (!enabled) return;
+    const event = slideId === "score" ? "rank_reached" : isLast ? "story_complete" : null;
+    if (!event || sent.current.has(event)) return;
+    sent.current.add(event);
+    try {
+      void fetch("/api/wrapped/event", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event, tier }),
+        keepalive: true,
+      });
+    } catch {
+      // Counting never gets in the way.
+    }
+  }, [enabled, slideId, isLast, tier]);
+}
+
+export function StoryPlayer({
+  slides,
+  closeHref,
+  closeLabel = "Close",
+  title,
+  track = false,
+  tier = "",
+}: {
+  slides: StorySlide[];
+  closeHref: string;
+  closeLabel?: string;
+  title: string;
+  /** Count rank-reached and story-completed (public wraps only). */
+  track?: boolean;
+  tier?: string;
+}) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
@@ -27,6 +63,7 @@ export function StoryPlayer({ slides, closeHref, title }: { slides: StorySlide[]
   const last = slides.length - 1;
   const current = slides[index];
   const running = !reduced && !paused && current.seconds !== null;
+  useFunnel(track, current.id, index === last, tier);
 
   const go = useCallback((next: number) => setIndex(Math.max(0, Math.min(last, next))), [last]);
 
@@ -104,7 +141,7 @@ export function StoryPlayer({ slides, closeHref, title }: { slides: StorySlide[]
             </button>
           )}
           <a className="wr-story__btn" href={closeHref}>
-            Close
+            {closeLabel}
           </a>
         </div>
       </div>
