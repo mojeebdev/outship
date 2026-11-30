@@ -2,6 +2,7 @@
 // (queued, not found, hidden...). Shared by the public wrap page
 // (wrapped.outship.dev/@handle/2026) and the review page.
 
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { headers } from "next/headers";
 import { cache } from "react";
 
@@ -11,8 +12,10 @@ import { shareText } from "@/lib/wrapped/copy";
 import { readmeMarkdown } from "@/lib/wrapped/readme-card";
 import { depthFor, signInHref } from "@/lib/wrapped/depth";
 import { loadRank, loadWrap, type WrapResult } from "@/lib/wrapped/load";
+import { countEvent } from "@/lib/wrapped/store";
 import { buildStorySlides } from "./build-story";
 import { StoryPlayer } from "./story-player";
+import { VisibilityButton } from "./visibility-button";
 
 const MESSAGES: Record<Exclude<Extract<WrapResult, { ok: false }>["reason"], "queued">, string> = {
   invalid: "That isn't a GitHub username.",
@@ -61,6 +64,7 @@ export async function WrapStoryView({
   homeLabel,
   challengeAction,
   publicUrl,
+  referredVia = null,
 }: {
   handle: string;
   /** This page, for "connect GitHub" to come back to. */
@@ -71,6 +75,8 @@ export async function WrapStoryView({
   challengeAction: string;
   /** The canonical public URL: enables Share and funnel counts. Null on review pages. */
   publicUrl: string | null;
+  /** The share channel that brought this visitor here; a wrap generated now counts as referred by it. */
+  referredVia?: string | null;
 }) {
   const [result, viewer] = await Promise.all([
     loadWrapForRequest(handle),
@@ -97,15 +103,21 @@ export async function WrapStoryView({
       </WrapNotice>
     );
   }
+  const isOwner = viewer !== null && viewer.githubLogin.toLowerCase() === result.stats.login.toLowerCase();
   if (result.snapshot?.hidden) {
     return (
       <WrapNotice backHref={homeHref} backLabel={homeLabel}>
-        <p>This wrap was hidden by its owner.</p>
+        <p>{isOwner ? "You hid this wrap. Nobody else can see it, and it shows without a name on leaderboards." : "This wrap was hidden by its owner."}</p>
+        {isOwner && <VisibilityButton hidden />}
       </WrapNotice>
     );
   }
 
   const { stats } = result;
+  if (referredVia && result.created) {
+    const { env, ctx } = await getCloudflareContext({ async: true });
+    ctx.waitUntil(countEvent(env.DB, "referred_wrap", { channel: referredVia }).catch(() => undefined));
+  }
   const rank = await loadRank(result.snapshot);
   const own = viewer !== null && viewer.githubLogin.toLowerCase() === stats.login.toLowerCase();
   const depth = depthFor({ viewerLogin: viewer?.githubLogin ?? null, wrapLogin: stats.login, source: result.snapshot?.source ?? null, returnPath });
@@ -116,6 +128,7 @@ export async function WrapStoryView({
     depth,
     challengeAction,
     downloadHref: `/api/wrapped/card?u=${encodeURIComponent(stats.login)}&size=story`,
+    canHide: isOwner && result.snapshot !== null && publicUrl !== null,
     share: publicUrl
       ? { url: publicUrl, text: shareText(stats, rank, publicUrl), title: `@${stats.login}'s ${stats.year} Wrapped`, tier, readme: readmeMarkdown(stats.login, stats.year) }
       : null,

@@ -20,6 +20,7 @@
     "testimonial": "node scripts/add-testimonial.mjs",
     "rescore": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/register-ts.mjs scripts/rescore-all.mjs",
     "backfill:shipmarks": "node scripts/backfill-shipmarks.mjs",
+    "metrics:wrapped": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/register-ts.mjs scripts/wrapped-metrics.mjs",
     "verify:legacy-attestations": "node scripts/verify-legacy-attestations.mjs",
     "flatten:contracts": "cd contracts && forge flatten src/OutshipShipResolver.sol -o remix/OutshipShipResolver.flat.sol"
   },

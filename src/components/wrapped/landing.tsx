@@ -15,7 +15,7 @@ const ERRORS: Record<string, string> = {
   invalid: "That isn't a GitHub username. Use the name from github.com/username.",
 };
 
-export async function WrappedLanding({ error }: { error: string | null }) {
+export async function WrappedLanding({ error, via = null }: { error: string | null; via?: string | null }) {
   const host = (await headers()).get("host");
   const base = wrappedBasePathFor(host);
   const { env, ctx } = await getCloudflareContext({ async: true });
@@ -50,6 +50,7 @@ export async function WrappedLanding({ error }: { error: string | null }) {
           <label htmlFor="wrw-u" className="wr-visually-hidden">
             GitHub username
           </label>
+          {via && <input type="hidden" name="via" value={via} />}
           <input id="wrw-u" name="u" placeholder="Your GitHub username" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={100} />
           <button type="submit">Wrap my {WRAP_YEAR}</button>
         </form>

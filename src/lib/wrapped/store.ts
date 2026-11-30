@@ -327,3 +327,45 @@ export async function indexableWraps(db: D1Database, year: number, limit = 45_00
     .all<{ login: string; generatedAt: string }>();
   return results;
 }
+
+// ── visibility and the Outship builder pool ───────────────────────────────────
+
+/** A signed-in builder hides or shows their own wraps. Hidden wraps keep counting towards ranks, without a name. */
+export async function setHidden(db: D1Database, login: string, hidden: boolean): Promise<number> {
+  const result = await db.prepare(`UPDATE "WrappedSnapshot" SET "hidden" = ? WHERE "login" = ?`).bind(hidden ? 1 : 0, login.toLowerCase()).run();
+  return Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0);
+}
+
+/**
+ * Existing Outship builders join the pool through a real fetch (DECISIONS.md):
+ * queue up to `limit` visible builders who have no wrap and have never been
+ * queued for this year. Each is fetched once; a failure isn't retried forever.
+ */
+export async function enqueueOutshipBuilders(db: D1Database, year: number, limit: number): Promise<number> {
+  const result = await db
+    .prepare(
+      `INSERT OR IGNORE INTO "WrappedJob" ("login", "year")
+       SELECT lower(b."githubLogin"), ? FROM "Builder" b
+        WHERE b."hidden" = 0
+          AND NOT EXISTS (SELECT 1 FROM "WrappedSnapshot" s WHERE s."login" = lower(b."githubLogin") AND s."year" = ?)
+          AND NOT EXISTS (SELECT 1 FROM "WrappedJob" j WHERE j."login" = lower(b."githubLogin") AND j."year" = ?)
+        ORDER BY b."createdAt" ASC
+        LIMIT ?`,
+    )
+    .bind(year, year, year, limit)
+    .run();
+  return Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0);
+}
+
+/** Wraps of builders who signed in to Outship count as claimed: it's the same GitHub account. */
+export async function claimOutshipBuilders(db: D1Database, year: number): Promise<number> {
+  const result = await db
+    .prepare(
+      `UPDATE "WrappedSnapshot" SET "claimed" = 1
+        WHERE "year" = ? AND "claimed" = 0
+          AND "login" IN (SELECT lower("githubLogin") FROM "Builder" WHERE "claimedAt" IS NOT NULL AND "hidden" = 0)`,
+    )
+    .bind(year)
+    .run();
+  return Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0);
+}

@@ -67,7 +67,9 @@ export default async function WrapPage({ params, searchParams }: PageProps<"/wra
   if (parsed.raw !== lower) permanentRedirect(wrappedHref(base, path));
 
   // Visits from a shared link (?ref=x, ?ref=whatsapp...): a daily total per channel, nothing about who.
-  const ref = (await searchParams).ref;
+  const query = await searchParams;
+  const ref = query.ref;
+  const via = typeof query.via === "string" && /^[a-z]{1,16}$/.test(query.via) ? query.via : null;
   if (typeof ref === "string" && /^[a-z]{1,16}$/.test(ref)) {
     const { env, ctx } = await getCloudflareContext({ async: true });
     ctx.waitUntil(countEvent(env.DB, "referred_visit", { channel: ref }).catch(() => undefined));
@@ -80,7 +82,8 @@ export default async function WrapPage({ params, searchParams }: PageProps<"/wra
       <WrapStoryView
       handle={parsed.login}
       returnPath={wrappedHref(base, path)}
-      homeHref={wrappedHref(base, "/")}
+      homeHref={typeof ref === "string" && /^[a-z]{1,16}$/.test(ref) ? `${wrappedHref(base, "/")}?via=${ref}` : wrappedHref(base, "/")}
+      referredVia={via}
       homeLabel={`Wrap your own ${WRAP_YEAR}`}
       challengeAction={wrappedHref(base, "/go")}
       publicUrl={`${WRAPPED_CANONICAL_ORIGIN}${path}`}

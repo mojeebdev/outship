@@ -2,8 +2,13 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 import { timingSafeEqual } from "@/lib/crypto";
 import { CRON_HEADER, cronToken } from "@/lib/cron-auth";
-import { drainQueue } from "@/lib/wrapped/load";
-import { queueDepth } from "@/lib/wrapped/store";
+import { drainQueue, WRAP_YEAR } from "@/lib/wrapped/load";
+import { claimOutshipBuilders, enqueueOutshipBuilders, queueDepth, remainingBudget } from "@/lib/wrapped/store";
+
+/** Existing Outship builders added per idle minute (DECISIONS.md: they join the pool through a real fetch). */
+const BUILDERS_PER_MINUTE = 10;
+/** ...and only while more than this many GitHub points are left this hour, so visitors always come first. */
+const SEED_ABOVE_POINTS = 2_500;
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +22,15 @@ export async function POST(request: Request) {
   if (!expected || !timingSafeEqual(given, expected)) return new Response("not found", { status: 404 });
 
   try {
-    if ((await queueDepth(env.DB)) === 0) return Response.json({ processed: 0, failed: 0, waiting: false, depth: 0 });
+    // When nobody is waiting, bring in a few existing Outship builders, so
+    // visitors never queue behind them.
+    const budget = await remainingBudget(env.DB);
+    const idle = (await queueDepth(env.DB)) === 0 && (budget === null || budget > SEED_ABOVE_POINTS);
+    const seeded = idle ? await enqueueOutshipBuilders(env.DB, WRAP_YEAR, BUILDERS_PER_MINUTE) : 0;
+    if ((await queueDepth(env.DB)) === 0) return Response.json({ processed: 0, failed: 0, waiting: false, seeded, depth: 0 });
     const summary = await drainQueue(env.DB);
-    return Response.json({ ...summary, depth: await queueDepth(env.DB) });
+    const claimed = await claimOutshipBuilders(env.DB, WRAP_YEAR);
+    return Response.json({ ...summary, seeded, claimed, depth: await queueDepth(env.DB) });
   } catch (error) {
     // Migration 0026 not applied yet: nothing to drain.
     return Response.json({ skipped: error instanceof Error ? error.message : "unavailable" });

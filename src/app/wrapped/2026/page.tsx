@@ -18,5 +18,5 @@ export const metadata: Metadata = {
 
 export default async function WrappedEdition({ searchParams }: PageProps<"/wrapped/2026">) {
   const params = await searchParams;
-  return <WrappedLanding error={typeof params.error === "string" ? params.error : null} />;
+  return <WrappedLanding error={typeof params.error === "string" ? params.error : null} via={typeof params.via === "string" && /^[a-z]{1,16}$/.test(params.via) ? params.via : null} />;
 }

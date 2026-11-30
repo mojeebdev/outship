@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="180" viewBox="0 0 480 180" role="img" aria-label="@mojeebdev&#39;s 2026 Wrapped: 2026 Score 758, #1 so far">
+  <title>@mojeebdev&#39;s 2026 Wrapped on Outship: 2026 Score 758</title>
+  <rect width="480" height="180" rx="18" fill="#f5f5f0" stroke="#dcdcd4"/>
+  <g transform="translate(20 20) scale(0.75)" fill="#000000">
+    <rect x="0" y="18" width="5" height="6"/><rect x="6" y="14" width="5" height="10"/><rect x="12" y="10" width="5" height="14"/>
+    <polygon points="12,10 17,10 24,0" fill="#0000ff"/>
+  </g>
+  <text x="44" y="35" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" letter-spacing="1.2" fill="#555555">OUTSHIP WRAPPED 2026</text>
+  <text x="20" y="66" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#000000">@mojeebdev</text>
+  <text x="20" y="122" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="54" font-weight="600" letter-spacing="-2" fill="#0000ff">758</text>
+  <text x="20" y="142" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" letter-spacing="1.2" fill="#555555">2026 SCORE</text>
+  <rect x="20" y="152" width="91" height="18" rx="9" fill="#e6e6ff"/>
+  <text x="65" y="165" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#000000">#1 so far</text>
+  <text x="300" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#000000">11+</text>
+  <text x="300" y="77" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#555555">Releases shipped</text>
+  <text x="300" y="102" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#000000">97</text>
+  <text x="300" y="117" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#555555">PRs merged</text>
+  <text x="300" y="142" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="600" fill="#000000">268</text>
+  <text x="300" y="157" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#555555">Active days</text>
+  <text x="460" y="170" text-anchor="end" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#555555">wrapped.outship.dev</text>
+</svg>
