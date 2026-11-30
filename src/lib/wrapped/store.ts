@@ -467,3 +467,26 @@ export async function claimOutshipBuilders(db: D1Database, year: number): Promis
     .run();
   return Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0);
 }
+
+// ── year attestations on Base (migration 0029) ───────────────────────────────
+
+export type WrapAttestationRow = { uid: string; wallet: string; txHash: string | null; attestedAt: string };
+
+export async function getWrapAttestation(db: D1Database, login: string, year: number): Promise<WrapAttestationRow | null> {
+  try {
+    return await db
+      .prepare(`SELECT "uid", "wallet", "txHash", "attestedAt" FROM "WrappedAttestation" WHERE "login" = ? AND "year" = ?`)
+      .bind(login.toLowerCase(), year)
+      .first<WrapAttestationRow>();
+  } catch {
+    return null; // migration 0029 not applied yet
+  }
+}
+
+/** Records a verified attestation. The first one for a login and year stays: the resolver allows only one. */
+export async function saveWrapAttestation(db: D1Database, login: string, year: number, uid: string, wallet: string, txHash: string | null): Promise<void> {
+  await db
+    .prepare(`INSERT OR IGNORE INTO "WrappedAttestation" ("login", "year", "uid", "wallet", "txHash") VALUES (?, ?, ?, ?, ?)`)
+    .bind(login.toLowerCase(), year, uid, wallet, txHash)
+    .run();
+}

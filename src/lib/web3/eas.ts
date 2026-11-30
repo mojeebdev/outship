@@ -74,3 +74,23 @@ export function easscanUrl(chain: string, uid: string): string {
   const host = sepolia ? "base-sepolia.easscan.org" : "base.easscan.org";
   return `https://${host}/attestation/view/${uid}`;
 }
+
+// ── Outship Wrapped year attestations ("Attest my 2026 on Base") ──────────────
+//
+// OutshipWrappedResolver + its schema (src/lib/attest/wrapped-typed-data.ts).
+// Empty until Mojeeb deploys the resolver and registers the schema
+// (docs/eas-wrapped-schema.md); while empty, the card says when it opens and
+// no button is shown. NEXT_PUBLIC_WRAPPED_RESOLVER / NEXT_PUBLIC_WRAPPED_SCHEMA_UID
+// override these at build time.
+const WRAPPED_DEPLOYMENTS = {
+  base: { resolver: "", schemaUid: "" },
+  baseSepolia: { resolver: "", schemaUid: "" },
+} as const;
+const wrappedDeployment = useTestnet ? WRAPPED_DEPLOYMENTS.baseSepolia : WRAPPED_DEPLOYMENTS.base;
+
+export const WRAPPED_RESOLVER_ADDRESS: string = process.env.NEXT_PUBLIC_WRAPPED_RESOLVER || wrappedDeployment.resolver;
+export const WRAPPED_SCHEMA_UID: string = process.env.NEXT_PUBLIC_WRAPPED_SCHEMA_UID || wrappedDeployment.schemaUid;
+
+export function isWrappedAttestationConfigured(): boolean {
+  return /^0x[0-9a-fA-F]{40}$/.test(WRAPPED_RESOLVER_ADDRESS) && /^0x[0-9a-fA-F]{64}$/.test(WRAPPED_SCHEMA_UID);
+}

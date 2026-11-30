@@ -32,6 +32,7 @@ export function buildStorySlides({
   share = null,
   canHide = false,
   ownerCountry = null,
+  ownerAttest = null,
   ai = null,
 }: {
   stats: WrapStats;
@@ -42,6 +43,7 @@ export function buildStorySlides({
   share?: { url: string; text: string; title: string; tier: string; readme?: string } | null;
   canHide?: boolean;
   ownerCountry?: { country: string | null; optedOut: boolean } | null;
+  ownerAttest?: { final: boolean; attestedUid: string | null; opensAt: string } | null;
   /** Checked AI-written lines; each falls back to its template when missing. */
   ai?: AiLines | null;
 }): StorySlide[] {
@@ -61,7 +63,7 @@ export function buildStorySlides({
       id: "card",
       label: "Your Wrapped card",
       seconds: null,
-      node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} rank={rank} depth={depth} downloadHref={downloadHref} share={share} challengeAction={share ? challengeAction : null} canHide={canHide} ownerCountry={ownerCountry} />,
+      node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} rank={rank} depth={depth} downloadHref={downloadHref} share={share} challengeAction={share ? challengeAction : null} canHide={canHide} ownerCountry={ownerCountry} ownerAttest={ownerAttest} />,
     },
   ];
   return slides.filter((slide): slide is StorySlide => slide !== null);
