@@ -84,9 +84,8 @@ export function checkLine(line: unknown, facts: ReturnType<typeof factsFor>): st
  */
 export function reusableLines(previous: WrapStats, previousLines: AiLines | null | undefined, next: WrapStats): AiLines | null {
   if (!previousLines) return null;
-  const { window: _oldWindow, ...before } = factsFor(previous);
-  const { window: _newWindow, ...after } = factsFor(next);
-  if (JSON.stringify(before) !== JSON.stringify(after)) return null;
+  const withoutWindow = (stats: WrapStats) => JSON.stringify({ ...factsFor(stats), window: null });
+  if (withoutWindow(previous) !== withoutWindow(next)) return null;
   const facts = factsFor(next);
   const lines: AiLines = {};
   if (previousLines.opening !== undefined) {
