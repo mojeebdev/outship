@@ -5,7 +5,7 @@
 // straight back to the wrap. Pure, so it's tested on its own.
 
 /** Where sign-in may send someone back to: Wrapped pages on this site only. */
-const RETURN_PREFIXES = ["/review-2026", "/wrapped", "/2026"];
+const RETURN_PREFIXES = ["/wrapped", "/2026"];
 export const RETURN_COOKIE = "outship_return";
 
 /** A same-site Wrapped path, or null. Never another host, never `//evil`, never a backslash trick. */

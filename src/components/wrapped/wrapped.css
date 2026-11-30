@@ -1,9 +1,6 @@
 /*
- * Outship Wrapped. Two directions under review (DECISIONS.md, §12.6):
- *   signal — dark-first: void base, cream type, Base Blue as fields and glow
- *   paper  — cream-first: Outship's own cream, black type, Base Blue accents
- * Base Blue on black is 2.4:1, so in "signal" it never carries text; graphics
- * that must read (bars, heat) use a lighter tint of it (#6b6bff, 5:1).
+ * Outship Wrapped, in the approved Paper direction (DECISIONS.md): Outship's
+ * own cream, black type, Base Blue accents (8:1 on cream, so it can carry text).
  * Everything inside a slide is sized in container units, so a slide fits a
  * phone frame, a desktop frame or the full screen unchanged.
  */
@@ -15,21 +12,6 @@
   font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
-.wr[data-theme="signal"] {
-  --wr-bg: #000000;
-  --wr-ink: #f5f5f0;
-  --wr-muted: rgba(245, 245, 240, 0.66);
-  --wr-line: rgba(245, 245, 240, 0.16);
-  --wr-graphic: #6b6bff;
-  --wr-glow: rgba(0, 0, 255, 0.55);
-  --wr-panel: rgba(245, 245, 240, 0.06);
-  --wr-link: #f5f5f0;
-  --wr-heat-0: rgba(245, 245, 240, 0.08);
-  --wr-heat-1: #10105a;
-  --wr-heat-2: #0000b4;
-  --wr-heat-3: #0000ff;
-  --wr-heat-4: #8080ff;
-}
 
 .wr[data-theme="paper"] {
   --wr-bg: #f5f5f0;
