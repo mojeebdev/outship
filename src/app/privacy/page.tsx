@@ -192,7 +192,10 @@ export default function PrivacyPage() {
           </p>
           <p>
             we store that wrap for each username and year, with the score
-            computed from it, so it loads quickly and can be ranked. it&apos;s
+            computed from it, so it loads quickly and can be ranked. if the
+            location on a public github profile clearly names one country, we
+            store that country&apos;s code for country rankings; signed-in
+            owners can remove it. it&apos;s
             refreshed from github at most once a day and stops changing after
             the year ends. ranks are worked out from every stored wrap;
             someone else&apos;s wrap only ever counts towards yours as a

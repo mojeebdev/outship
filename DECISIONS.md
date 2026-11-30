@@ -5,6 +5,22 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 — Country boards on at launch; partial GitHub answers are never saved
+- Decision:
+  - **Country ranks and boards** are live at `/leaderboard/country/{code}`.
+  - **Where the country comes from:** the public GitHub location, only when it clearly names one country. That means a country name or common alias, a flag emoji, or a big city on a short list that belongs to one country.
+  - **What gives no country:** two-letter codes ("CA", "IN"), names shared with other places ("Georgia", "Jersey"), conflicting clues and anything vague. No guessing.
+  - **Pool size:** a country pool shows a percentile from 50 wraps and a "so far" position below that.
+  - **Owner control:** a signed-in owner can remove their country, and a refresh never brings it back.
+  - **Share text** carries no flag emoji, in line with the house rule against emoji in the UI.
+  - **Partial GitHub answers:** any GitHub error after the user is found (a throttled search, a timed-out field) means the answer is partial. It goes to the queue if throttled and is otherwise unavailable. It's never saved, because it would quietly lower someone's score.
+- Decided by: Mojeeb ("I'll go with your recommendation", 2026-11-30). The city list and matching rules are the agent's.
+- Why: country pride drives sharing, but a wrong country is worse than none, and every score must be complete.
+- Rejected: geocoding services (a new provider, and they still guess); counting a partial answer as complete.
+- Evidence: `src/lib/wrapped/country.ts`, `countries-data.ts`, migration `0027_wrapped_country.sql`, `store.ts` (`applyCountry`, `setCountryOptOut`, `boardCountries`), `github.ts`, and their tests. The GitHub rate-limit docs were read on 2026-11-30.
+- Defensible to: users / regulators (Nigeria Data Protection Act) — the country comes only from what the person put on their public profile, it's shown only when unambiguous, it can be removed in one click, and the privacy policy says so.
+- Revisit when: country pools pass 50 wraps, or people report a wrong country.
+
 ## 2026-11-30 — The /review-2026 design review page is retired
 - Decision: `outship.dev/review-2026` and its card and story routes are removed, along with the dark Signal styles that existed only to compare against Paper there. Sign-in no longer returns to `/review-2026`.
 - Decided by: Mojeeb ("Retired the review page")

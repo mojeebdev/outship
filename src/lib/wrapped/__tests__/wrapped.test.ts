@@ -202,3 +202,32 @@ test("the window ends now during the year and on Dec 31 after it", () => {
   assert.equal(yearWindow(2026, new Date("2027-02-01T00:00:00Z")).to, "2026-12-31T23:59:59.000Z");
   assert.match(wrapVariables("ada", 2026, NOW).mergedOthers, /-user:ada merged:2026-01-01\.\.2026-03-10$/);
 });
+
+test("a partial GitHub answer is never accepted as a wrap", async () => {
+  const { fetchWrapWithToken } = await import("../github");
+  const reply = (body: unknown) => (async () => new Response(JSON.stringify(body), { status: 200 })) as unknown as typeof fetch;
+  const user = { owner: { __typename: "User" }, user: { login: "ada" }, rateLimit: { cost: 1, remaining: 4999, resetAt: "2026-12-01T00:00:00Z" } };
+
+  const ok = await fetchWrapWithToken("ada", 2026, "t", { fetcher: reply({ data: user }) });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.ok && ok.cost, 1);
+
+  const throttledSearch = await fetchWrapWithToken("ada", 2026, "t", {
+    fetcher: reply({ data: { ...user, mergedAll: null }, errors: [{ message: "You have exceeded a secondary rate limit.", path: ["mergedAll"] }] }),
+  });
+  assert.deepEqual(throttledSearch, { ok: false, reason: "rate_limited" }, "queued, not saved with a lower score");
+
+  const timedOut = await fetchWrapWithToken("ada", 2026, "t", {
+    fetcher: reply({ data: { ...user, mergedOthers: null }, errors: [{ type: "TIMEOUT", message: "Timeout", path: ["mergedOthers"] }] }),
+  });
+  assert.deepEqual(timedOut, { ok: false, reason: "unavailable" });
+
+  const org = await fetchWrapWithToken("acme", 2026, "t", {
+    fetcher: reply({ data: { owner: { __typename: "Organization" }, user: null }, errors: [{ type: "NOT_FOUND", path: ["user"] }] }),
+  });
+  assert.deepEqual(org, { ok: false, reason: "organization" });
+  const missing = await fetchWrapWithToken("nobody", 2026, "t", {
+    fetcher: reply({ data: { owner: null, user: null }, errors: [{ type: "NOT_FOUND", path: ["owner"] }, { type: "NOT_FOUND", path: ["user"] }] }),
+  });
+  assert.deepEqual(missing, { ok: false, reason: "not_found" });
+});

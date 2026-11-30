@@ -89,7 +89,13 @@ export default async function HowRankingWorks() {
               language. Before that you see your place, with &ldquo;so far&rdquo;.
             </li>
             <li>
-              Your story leads with your best true rank, overall or in your top language. A percentile leads only inside the top{" "}
+              Country ranks come from the location on your public GitHub profile, only when it clearly names one country: a
+              country name, a flag, or a big city that belongs to one country. Two-letter codes and places that share a name are
+              ignored, so &ldquo;CA&rdquo; or &ldquo;Georgia&rdquo; alone give no country. A country pool shows a percentile from{" "}
+              {n(MIN_POOL.country)} wraps. Signed in, you can remove your country from your card.
+            </li>
+            <li>
+              Your story leads with your best true rank, overall, in your top language or in your country. A percentile leads only inside the top{" "}
               {HEADLINE_MAX_PERCENT}%. Nobody is shown a &ldquo;bottom&rdquo; rank: below that, you&apos;re Rising and your story leads with your
               personal bests.
             </li>

@@ -15,7 +15,7 @@ import { DEPTH_COPY, type Depth } from "@/lib/wrapped/depth";
 import { CountUp, Reveal } from "./motion";
 import { ShareButton } from "./share-button";
 import { ChallengeButton } from "./challenge-button";
-import { VisibilityButton } from "./visibility-button";
+import { CountryButton, VisibilityButton } from "./visibility-button";
 
 const n = (value: number) => value.toLocaleString("en-US");
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -286,6 +286,7 @@ export function FinalCardSlide({
   share = null,
   challengeAction = null,
   canHide = false,
+  ownerCountry = null,
 }: {
   stats: WrapStats;
   breakdown: ScoreBreakdown;
@@ -297,6 +298,8 @@ export function FinalCardSlide({
   challengeAction?: string | null;
   /** The signed-in owner can hide their wrap from here. */
   canHide?: boolean;
+  /** The owner's country controls: the code shown, and whether they removed it. */
+  ownerCountry?: { country: string | null; optedOut: boolean } | null;
   /** Null on the review page: sharing only happens from a public wrap URL. */
   share?: { url: string; text: string; title: string; tier: string; readme?: string } | null;
 }) {
@@ -328,6 +331,7 @@ export function FinalCardSlide({
       {canHide && (
         <div className="wr-final__owner">
           <VisibilityButton hidden={false} />
+          {ownerCountry && <CountryButton country={ownerCountry.country} optedOut={ownerCountry.optedOut} />}
         </div>
       )}
       <DepthLine depth={depth} className="wr-final__pending" />

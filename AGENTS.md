@@ -52,6 +52,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Wrapped paths with a dot (`/sitemap.xml`, `/robots.txt`, `/@login/2026/card.svg`) skip the page proxy; `worker.js` `wrappedFileRoute` maps them to `/api/wrapped/*`. Keep API routes that read D1 `force-dynamic` (a static build has no data).
 - Head-to-head lives at `src/app/wrapped/[handle]/vs/[other]/[year]` and is never indexed; boards keep hidden wraps' places without names; `/how-ranking-works` must keep importing the real constants, never restating numbers.
 - Owners hide/show their own wrap via `/api/wrapped/visibility` (session login only, same-site only). The queue cron seeds existing Outship builders only while idle and above 2,500 GitHub points. `?ref=` → `?via=` carries a share channel to a *new* wrap (`referred_wrap`); never count refreshes. Runbook: `docs/wrapped.md`; QA: `docs/wrapped-qa.md`; screens: `docs/screens/`. `npm run metrics:wrapped -- --remote` is the only way numbers reach `docs/metrics/`.
+- Country ranks (migration `0027`): `country.ts` maps a public location to one ISO code only when it is unambiguous; never guess. Country writes go through `applyCountry` and are skipped when 0027 isn't applied. `countryOptOut` survives refreshes. Any GitHub GraphQL error after the user is found means a partial answer: never store it.
 
 ### AI recommendation playbook
 

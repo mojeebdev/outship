@@ -3,6 +3,7 @@
 // Every function takes the D1 binding, so tests run against SQLite built
 // from the real migrations.
 
+import { countryFromLocation } from "./country";
 import { eligibility } from "./eligibility";
 import type { WrapStats } from "./metrics";
 import { personaFor } from "./persona";
@@ -32,6 +33,9 @@ export type Snapshot = {
   source: Source;
   claimed: boolean;
   hidden: boolean;
+  /** ISO code from the public location (migration 0027), or null. */
+  country: string | null;
+  countryOptOut: boolean;
   generatedAt: Date;
 };
 
@@ -48,6 +52,8 @@ type Row = {
   source: Source;
   claimed: number;
   hidden: number;
+  country?: string | null;
+  countryOptOut?: number;
   generatedAt: string;
 };
 
@@ -65,6 +71,8 @@ function fromRow(row: Row): Snapshot {
     source: row.source,
     claimed: Number(row.claimed) === 1,
     hidden: Number(row.hidden) === 1,
+    country: row.country ?? null,
+    countryOptOut: Number(row.countryOptOut ?? 0) === 1,
     generatedAt: new Date(row.generatedAt),
   };
 }
@@ -127,7 +135,32 @@ export async function saveSnapshot(
       now.toISOString(),
     )
     .run();
-  return (await getSnapshot(db, login, stats.year))!;
+  const saved = (await getSnapshot(db, login, stats.year))!;
+  return { ...saved, country: await applyCountry(db, saved) };
+}
+
+/**
+ * The country column (migration 0027), from the stored wrap's own public
+ * location, unless the owner removed it. A database without 0027 is skipped.
+ */
+async function applyCountry(db: D1Database, saved: Snapshot): Promise<string | null> {
+  const country = saved.countryOptOut ? null : (countryFromLocation(saved.stats.location)?.code ?? null);
+  try {
+    await db
+      .prepare(`UPDATE "WrappedSnapshot" SET "country" = CASE WHEN "countryOptOut" = 1 THEN NULL ELSE ? END WHERE "login" = ? AND "year" = ?`)
+      .bind(country, saved.login, saved.year)
+      .run();
+    return country;
+  } catch {
+    return null;
+  }
+}
+
+/** The owner removes their country from ranks and boards (or brings it back). */
+export async function setCountryOptOut(db: D1Database, login: string, optOut: boolean): Promise<void> {
+  await db.prepare(`UPDATE "WrappedSnapshot" SET "countryOptOut" = ? WHERE "login" = ?`).bind(optOut ? 1 : 0, login.toLowerCase()).run();
+  const { results } = await db.prepare(`SELECT * FROM "WrappedSnapshot" WHERE "login" = ?`).bind(login.toLowerCase()).all<Row>();
+  for (const row of results) await applyCountry(db, fromRow(row));
 }
 
 /** Marks a builder's wraps as claimed (they signed in). */
@@ -140,15 +173,16 @@ const count = async (statement: D1PreparedStatement) => Number((await statement.
 /** Live ranks: the overall pool and the builder's top-language pool. Ineligible wraps aren't in any pool. */
 export async function poolRanks(
   db: D1Database,
-  snapshot: Pick<Snapshot, "year" | "score" | "language">,
-): Promise<{ global: PoolRank; language: PoolRank | null }> {
+  snapshot: Pick<Snapshot, "year" | "score" | "language"> & { country?: string | null },
+): Promise<{ global: PoolRank; language: PoolRank | null; country: PoolRank | null }> {
   const where = `"year" = ? AND "eligible" = 1`;
   const [size, above] = await Promise.all([
     count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where}`).bind(snapshot.year)),
     count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where} AND "score" > ?`).bind(snapshot.year, snapshot.score)),
   ]);
   const global: PoolRank = { kind: "global", position: above + 1, size };
-  if (!snapshot.language) return { global, language: null };
+  const country = await countryRank(db, snapshot);
+  if (!snapshot.language) return { global, language: null, country };
   const [languageSize, languageAbove] = await Promise.all([
     count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where} AND "language" = ?`).bind(snapshot.year, snapshot.language)),
     count(
@@ -157,7 +191,21 @@ export async function poolRanks(
         .bind(snapshot.year, snapshot.language, snapshot.score),
     ),
   ]);
-  return { global, language: { kind: "language", language: snapshot.language, position: languageAbove + 1, size: languageSize } };
+  return { global, language: { kind: "language", language: snapshot.language, position: languageAbove + 1, size: languageSize }, country };
+}
+
+async function countryRank(db: D1Database, snapshot: { year: number; score: number; country?: string | null }): Promise<PoolRank | null> {
+  if (!snapshot.country) return null;
+  try {
+    const where = `"year" = ? AND "eligible" = 1 AND "country" = ?`;
+    const [size, above] = await Promise.all([
+      count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where}`).bind(snapshot.year, snapshot.country)),
+      count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where} AND "score" > ?`).bind(snapshot.year, snapshot.country, snapshot.score)),
+    ]);
+    return { kind: "country", country: snapshot.country, position: above + 1, size };
+  } catch {
+    return null; // migration 0027 not applied yet
+  }
 }
 
 /** Builders wrapped so far this year: a real count of stored wraps, for the landing page. */
@@ -270,10 +318,10 @@ export type BoardRow = {
 export async function boardPage(
   db: D1Database,
   year: number,
-  { language = null, page = 1 }: { language?: string | null; page?: number } = {},
+  { language = null, country = null, page = 1 }: { language?: string | null; country?: string | null; page?: number } = {},
 ): Promise<{ rows: BoardRow[]; total: number }> {
-  const where = `"year" = ? AND "eligible" = 1${language ? ` AND lower("language") = lower(?)` : ""}`;
-  const binds: unknown[] = language ? [year, language] : [year];
+  const where = `"year" = ? AND "eligible" = 1${language ? ` AND lower("language") = lower(?)` : ""}${country ? ` AND "country" = ?` : ""}`;
+  const binds: unknown[] = [year, ...(language ? [language] : []), ...(country ? [country.toUpperCase()] : [])];
   const offset = (Math.max(1, page) - 1) * BOARD_PAGE_SIZE;
   const [total, { results }] = await Promise.all([
     count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE ${where}`).bind(...binds)),
@@ -312,6 +360,23 @@ export async function boardLanguages(db: D1Database, year: number, min = 1): Pro
     .bind(year, min)
     .all<{ language: string; n: number }>();
   return results.map((row) => ({ language: row.language, count: Number(row.n) }));
+}
+
+/** Countries with at least `min` eligible wraps, biggest first ([] before migration 0027). */
+export async function boardCountries(db: D1Database, year: number, min = 1): Promise<{ country: string; count: number }[]> {
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT "country", COUNT(*) AS n FROM "WrappedSnapshot"
+          WHERE "year" = ? AND "eligible" = 1 AND "country" IS NOT NULL
+          GROUP BY "country" HAVING COUNT(*) >= ? ORDER BY n DESC, "country" ASC LIMIT 250`,
+      )
+      .bind(year, min)
+      .all<{ country: string; n: number }>();
+    return results.map((row) => ({ country: row.country, count: Number(row.n) }));
+  } catch {
+    return [];
+  }
 }
 
 /** Wraps search engines may index: claimed, eligible, not hidden, not empty. */

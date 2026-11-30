@@ -129,6 +129,7 @@ export async function WrapStoryView({
     challengeAction,
     downloadHref: `/api/wrapped/card?u=${encodeURIComponent(stats.login)}&size=story`,
     canHide: isOwner && result.snapshot !== null && publicUrl !== null,
+    ownerCountry: isOwner && result.snapshot ? { country: result.snapshot.country, optedOut: result.snapshot.countryOptOut } : null,
     share: publicUrl
       ? { url: publicUrl, text: shareText(stats, rank, publicUrl), title: `@${stats.login}'s ${stats.year} Wrapped`, tier, readme: readmeMarkdown(stats.login, stats.year) }
       : null,
