@@ -15,6 +15,7 @@ import { sendWeeklyRecap } from "./src/lib/email/weekly-recap";
 import { sendInstallReminders } from "./src/lib/email/install-reminder";
 import { sendHistoryReadyEmails } from "./src/lib/email/history-ready";
 import { sendUninstallNotes } from "./src/lib/email/uninstall-note";
+import { sendWrappedLaunchEmails } from "./src/lib/email/wrapped-launch";
 import { adminLogins } from "./src/lib/admin-logins";
 import { CRON_HEADER, cronToken } from "./src/lib/cron-auth";
 import { logAiAgentRequest } from "./src/lib/ai-agent-log";
@@ -125,6 +126,15 @@ const worker = {
       );
       const body = await response.text();
       if (!body.includes('"depth":0')) console.log(`wrapped-queue: ${response.status} ${body}`);
+      // The Wrapped launch note from Mojeeb, a batch a minute until every builder has it.
+      // WRAPPED_LAUNCH_EMAIL=off pauses it.
+      if (env.WRAPPED_LAUNCH_EMAIL !== "off") {
+        const launch = await sendWrappedLaunchEmails(env.DB, env.EMAIL).catch((error) => {
+          console.error("wrapped-launch-email:", error instanceof Error ? error.message : error);
+          return null;
+        });
+        if (launch && (launch.sent || launch.failed || launch.stoppedOn)) console.log("wrapped-launch-email:", JSON.stringify(launch));
+      }
     } else if (controller.cron === BACKFILL) {
       // Runs through the Next route so it shares the app's database client
       // and helpers. An in-process call: the request never leaves the Worker.

@@ -160,8 +160,11 @@ export default function PrivacyPage() {
           </p>
           <p>
             if you signed in with github, we send one welcome email and,
-            when needed, messages about your account. Shipmark award notices
-            are on by default; you can turn them off from profile settings.
+            when needed, messages about your account, including the occasional
+            personal note from outship&apos;s founder when something new
+            launches, like outship wrapped. Shipmark award notices are on by
+            default; turning them off from profile settings also stops those
+            notes.
             the weekly ship recap stays off until you switch it on from your
             profile or confirm the signup email.
           </p>

@@ -422,3 +422,48 @@ see the leaderboard: ${SITE_URL}/leaderboard
 unsubscribe: ${unsubscribeUrl}`,
   };
 }
+
+/**
+ * Wrapped launch: a personal thank-you from Mojeeb to every builder with a
+ * profile (src/lib/email/wrapped-launch.ts), with their own Wrapped link and
+ * a ready-made post for X. Mojeeb's words, sent once.
+ */
+export function wrappedLaunchEmail(data: { login: string; name: string | null; wrapUrl: string; shareHref: string; settingsUrl: string }): Email {
+  const first = data.name?.trim().split(/\s+/)[0] || `@${data.login}`;
+  return {
+    subject: "thank you, and your 2026 Wrapped is here",
+    html: layout(
+      `<p style="margin:0 0 14px">hey ${escapeHtml(first)},</p>
+<p style="margin:0 0 14px">i'm writing to you personally, because you're one of the builders who made outship real.</p>
+<p style="margin:0 0 14px">without you, there wouldn't be the passion to keep pushing outship further. you believed in us, and i don't take that lightly. thank you for being here. i'm grateful, and i truly appreciate you.</p>
+<p style="margin:0 0 14px">today we launched <strong>outship wrapped</strong>: your year on github so far, as one story. what you shipped, your streaks, your languages, your biggest projects, and where you rank among builders this year.</p>
+<p style="margin:0 0 22px">${button(data.wrapUrl, "see your 2026 wrapped")}</p>
+<p style="margin:0 0 14px">one favour, and i'll appreciate it: share your wrapped on X, tag <strong>@outshipdev</strong> and add your wrapped link. i personally can't wait to see yours. i'm waiting for your beautiful wrapped on the timeline.</p>
+<p style="margin:0 0 22px"><a href="${escapeHtml(data.shareHref)}" style="color:${BLUE};font-weight:500">share your wrapped on X</a></p>
+<p style="margin:0 0 4px">best salute to a resilient builder,</p>
+<p style="margin:14px 0 0">Mojeeb<br><span style="color:${MUTED}">outship, BlindspotLab Limited</span></p>`,
+      `you're getting this because you have an outship profile. reply and it reaches me. don't want notes like this? <a href="${escapeHtml(data.settingsUrl)}" style="color:${MUTED}">turn off Shipmark award emails in your settings</a> and they stop too.`,
+    ),
+    text: `hey ${first},
+
+i'm writing to you personally, because you're one of the builders who made outship real.
+
+without you, there wouldn't be the passion to keep pushing outship further. you believed in us, and i don't take that lightly. thank you for being here. i'm grateful, and i truly appreciate you.
+
+today we launched outship wrapped: your year on github so far, as one story. what you shipped, your streaks, your languages, your biggest projects, and where you rank among builders this year.
+
+see your 2026 wrapped: ${data.wrapUrl}
+
+one favour, and i'll appreciate it: share your wrapped on X, tag @outshipdev and add your wrapped link. i personally can't wait to see yours. i'm waiting for your beautiful wrapped on the timeline.
+
+share your wrapped on X: ${data.shareHref}
+
+best salute to a resilient builder,
+
+Mojeeb
+outship, BlindspotLab Limited
+
+you're getting this because you have an outship profile. reply and it reaches me.
+don't want notes like this? turn off Shipmark award emails in your settings and they stop too: ${data.settingsUrl}`,
+  };
+}

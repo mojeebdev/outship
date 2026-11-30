@@ -5,6 +5,21 @@ Rule: key design, product, data and payment decisions are made by the founder an
 
 <!-- newest first -->
 
+## 2026-11-30 · Wrapped launch note to every builder
+
+- Decision: one personal email from Mojeeb (`mojeeb@mail.outship.dev`), in his words, goes to every builder with a profile.
+  - **Content:** it thanks them and links their own 2026 Wrapped. It asks them to share it on X, tagging @outshipdev with the wrap link.
+  - **Delivery:** sent once per builder (`FounderNote` row), a batch of 25 a minute from the Wrapped queue cron.
+  - **Pausing:** `WRAPPED_LAUNCH_EMAIL=off` pauses it.
+- Decided by: Mojeeb ("send this to all the builders that has their profile … send it asap", 2026-11-30)
+- Guardrails: the note skips anyone who already said no to outship email:
+  - Shipmark award emails turned off;
+  - unsubscribed from the recap;
+  - opted out through an invite link.
+  The privacy policy and settings now say that the occasional founder launch note is an account message, and that turning off Shipmark emails stops it.
+- Why: these builders came early, and Wrapped is the launch to thank them with.
+- Revisit when: before any further broadcast. This is a one-off; a regular newsletter would need an explicit opt-in.
+
 ## 2026-11-30 — "Attest my 2026 on Base": final years only, one per login
 - Decision:
   - A signed-in owner can put their **final** year on Base from January 1, 2027 (option b).
