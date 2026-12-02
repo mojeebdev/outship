@@ -310,7 +310,7 @@
 .wr-langs__rank { font-size: 4cqmin; font-weight: 500; padding: 2.6cqmin 3.4cqmin; border-radius: 2cqmin; background: var(--wr-panel); }
 
 /* 6 · projects */
-.wr-projects__list { list-style: none; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 5cqmin; }
+.wr-projects__story { max-width: 34ch; margin: 0 0 1cqmin; font-size: 4cqmin; line-height: 1.3; color: var(--wr-muted); }\n.wr-projects__list { list-style: none; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 5cqmin; }
 .wr-projects__list li { display: flex; gap: 4cqmin; align-items: baseline; }
 .wr-projects__n { font-size: 9cqmin; font-weight: 500; color: var(--wr-graphic); line-height: 1; min-width: 6cqmin; }
 .wr-projects__name { font-size: 5cqmin; font-weight: 500; overflow-wrap: anywhere; }
