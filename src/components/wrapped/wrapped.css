@@ -307,3 +307,65 @@
 }
 .wr-final__owner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: max(12px, 2.8cqmin); color: var(--wr-muted); }
 @container wrframe (min-aspect-ratio: 4 / 3) { .wr-final__owner { grid-row: 6; align-self: start; } }
+
+/* ── story player (full-screen) ── */
+.wr-story {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--wr-bg);
+  color: var(--wr-ink);
+}
+.wr-story__bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  background: var(--wr-bg);
+}
+.wr-progress {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wr-progress li { flex: 1; height: 3px; background: var(--wr-line); border-radius: 2px; overflow: hidden; }
+.wr-progress__fill { display: block; height: 100%; background: var(--wr-blue); transform-origin: left; }
+.wr-progress__fill[data-state="todo"] { transform: scaleX(0); }
+.wr-progress__fill[data-state="done"] { transform: scaleX(1); }
+.wr-progress__fill[data-state="running"] { animation: wr-progress linear forwards; }
+@keyframes wr-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wr-story__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.wr-story__count { color: var(--wr-muted); margin-right: auto; }
+.wr-story__btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px solid var(--wr-line);
+  background: transparent;
+  color: var(--wr-ink);
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.wr-story__btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.wr-story__stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.wr-story__slide {
+  position: absolute;
+  inset: 0;
+}
+.wr-story__slide[hidden] { display: none; }
