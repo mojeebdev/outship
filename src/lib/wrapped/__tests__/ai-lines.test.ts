@@ -33,6 +33,7 @@ test("anything not provable is thrown away", () => {
   assert.equal(checkLine("See https://example.com for more.", facts), null, "link");
   assert.equal(checkLine("Shoutout to @someoneelse.", facts), null, "another person");
   assert.equal(checkLine("What a year!", facts), null);
+  assert.equal(checkLine("x".repeat(141), facts), null, "the 140-character narration limit");
   assert.equal(checkLine("x".repeat(200), facts), null);
   assert.equal(checkLine(42, facts), null);
 });
@@ -71,6 +72,7 @@ test("no key, no credit or a failure never throws: the templates stay", async ()
   const result = await writeLines(stats, { apiKey: "k" }, ok);
   assert.deepEqual(result, { ok: true, lines: { opening: "You merged 97 pull requests." }, cost: 0.00012, model: "anthropic/claude-haiku-5.5" });
   assert.equal(sent.model, "anthropic/claude-haiku-5.5");
+  assert.match(sent.messages![0].content, /short, personal documentary/i, "the prompt asks for narration, not a dashboard");
   assert.ok(!sent.messages![1].content.includes("privateContributions"), "nothing private is sent");
 });
 
