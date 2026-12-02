@@ -354,7 +354,6 @@ export function FinalCardSlide({
           <AttestWrapButton year={stats.year} {...ownerAttest} />
         </div>
       )}
-      <DataNote stats={stats} />
     </Reveal>
   );
 }
