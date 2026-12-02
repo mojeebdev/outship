@@ -9,7 +9,7 @@ import { intensity } from "@/lib/history";
 import { MONTH_NAMES, WEEKDAY_NAMES, windowLabel, type WrapStats } from "@/lib/wrapped/metrics";
 import type { Persona } from "@/lib/wrapped/persona";
 import { MAX_SCORE, WEIGHTS, type Component, type ScoreBreakdown } from "@/lib/wrapped/score";
-import { openingLine, rankSummary, standoutStats } from "@/lib/wrapped/copy";
+import { closingLine, openingLine, rankSummary, standoutStats } from "@/lib/wrapped/copy";
 import type { RankView } from "@/lib/wrapped/rank";
 import { DEPTH_COPY, type Depth } from "@/lib/wrapped/depth";
 import { CountUp, Reveal } from "./motion";
@@ -357,6 +357,7 @@ export function FinalCardSlide({
         )}
       </div>
       {!share && <p className="wr-final__pending">Sharing works from the public wrap page.</p>}
+      <p className="wr-final__closing">{closingLine(stats)}</p>
       {canHide && (
         <div className="wr-final__owner">
           <VisibilityButton hidden={false} />
