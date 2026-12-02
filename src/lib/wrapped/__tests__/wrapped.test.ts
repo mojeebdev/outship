@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { normalizeLogin, wrapVariables, yearWindow } from "../github";
+import { standoutStats } from "../copy";
 import { buildStats, currentRun, longestRun, windowLabel, type WrapStats } from "../metrics";
 import { personaFor } from "../persona";
 import { CEILINGS, MAX_SCORE, logScale, scoreYear } from "../score";
@@ -173,6 +174,13 @@ test("2026 Score is deterministic, bounded and maxes at 1000", () => {
   assert.equal(max.score, MAX_SCORE);
   const score = scoreYear(stats).score;
   assert.ok(score > 0 && score < MAX_SCORE);
+});
+
+test("share cards prioritise a signature project over a repeated language metric", () => {
+  const stats = buildStats(response(DAYS), 2026, NOW)!;
+  const standout = standoutStats(stats);
+  assert.ok(standout.some((item) => item.label === "engine"), "the leading project should appear on the card");
+  assert.ok(!standout.some((item) => item.label === "Rust"), "the language fingerprint already has its own story slide");
 });
 
 test("personas show the rule that earned them", () => {
