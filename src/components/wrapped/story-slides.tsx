@@ -79,6 +79,16 @@ function numberTiles(stats: WrapStats): Tile[] {
 
 export const hasNumbers = (stats: WrapStats) => stats.contributions > 0;
 
+function numberStoryLine(stats: WrapStats): string {
+  if (stats.bestMonth && stats.bestMonth.count > 0) {
+    return `Your busiest chapter came in ${MONTH_NAMES[stats.bestMonth.month]}.`;
+  }
+  if (stats.bestWeekday && stats.contributions > 0) {
+    return `You did your best work on ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][stats.bestWeekday.weekday]}s.`;
+  }
+  return "Every contribution became part of the year you're looking back on.";
+}
+
 export function NumbersSlide({ stats }: { stats: WrapStats }) {
   return (
     <Reveal className="wr-slide wr-numbers">
