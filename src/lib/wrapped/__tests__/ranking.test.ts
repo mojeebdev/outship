@@ -216,9 +216,9 @@ test("ineligible wraps are stored but left out of every pool", async () => {
 
 test("freshness: a day old refreshes, a finished year never does", () => {
   const now = new Date("2026-06-02T00:00:00Z");
-  assert.equal(isFresh({ year: 2026, generatedAt: new Date("2026-06-01T12:00:00Z") }, now), true);
-  assert.equal(isFresh({ year: 2026, generatedAt: new Date("2026-05-31T00:00:00Z") }, now), false);
-  assert.equal(isFresh({ year: 2026, generatedAt: new Date("2027-01-01T00:00:01Z") }, new Date("2027-06-01T00:00:00Z")), true);
+  assert.equal(isFresh({ source: "PUBLIC", year: 2026, generatedAt: new Date("2026-06-01T12:00:00Z") }, now), true);
+  assert.equal(isFresh({ source: "PUBLIC", year: 2026, generatedAt: new Date("2026-05-31T00:00:00Z") }, now), false);
+  assert.equal(isFresh({ source: "PUBLIC", year: 2026, generatedAt: new Date("2027-01-01T00:00:01Z") }, new Date("2027-06-01T00:00:00Z")), true);
 });
 
 test("the queue gives real positions, once per login, in order", async () => {
