@@ -93,6 +93,7 @@ export function NumbersSlide({ stats }: { stats: WrapStats }) {
   return (
     <Reveal className="wr-slide wr-numbers">
       <Top label="Your year in numbers" />
+      <p className="wr-numbers__story wr-rise" style={delay(100)}>{numberStoryLine(stats)}</p>
       <ul className="wr-tiles">
         {numberTiles(stats).map((tile, i) => (
           <li key={tile.label} className="wr-rise" style={delay(150 + i * 220)}>
