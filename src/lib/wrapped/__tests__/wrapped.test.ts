@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { normalizeLogin, wrapVariables, yearWindow } from "../github";
+import { isFresh, SNAPSHOT_MAX_AGE_MS } from "../store";
 import { standoutStats } from "../copy";
 import { buildStats, currentRun, longestRun, windowLabel, type WrapStats } from "../metrics";
 import { personaFor } from "../persona";
@@ -209,6 +210,14 @@ test("the window ends now during the year and on Dec 31 after it", () => {
   assert.deepEqual(yearWindow(2026, NOW), { from: "2026-01-01T00:00:00.000Z", to: "2026-03-10T12:00:00.000Z" });
   assert.equal(yearWindow(2026, new Date("2027-02-01T00:00:00Z")).to, "2026-12-31T23:59:59.000Z");
   assert.match(wrapVariables("ada", 2026, NOW).mergedOthers, /-user:ada merged:2026-01-01\.\.2026-03-10$/);
+});
+
+test("public wraps refresh daily while signed-in wraps wait for their owner", () => {
+  const recent = new Date(NOW.getTime() - 12 * 60 * 60 * 1000);
+  const stale = new Date(NOW.getTime() - SNAPSHOT_MAX_AGE_MS - 1);
+  assert.equal(isFresh({ generatedAt: recent, year: 2026, source: "PUBLIC" }, NOW), true);
+  assert.equal(isFresh({ generatedAt: stale, year: 2026, source: "PUBLIC" }, NOW), false);
+  assert.equal(isFresh({ generatedAt: stale, year: 2026, source: "SIGNED_IN" }, NOW), true);
 });
 
 test("a partial GitHub answer is never accepted as a wrap", async () => {
