@@ -7,7 +7,12 @@ import type { RankView } from "./rank";
 import { scoreYear } from "./score";
 
 const escape = (value: string) =>
-  value.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, """).replace(/'/g, "&#39;");
+  value
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, """)
+    .replace(/'/g, "&#39;");
 
 const FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 
