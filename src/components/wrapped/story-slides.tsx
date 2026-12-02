@@ -87,6 +87,64 @@ export function CommunitySlide({
   );
 }
 
+
+
+// ── surprise · a year before this one ──────────────────────────────────────
+
+export function TimeCapsuleSlide({ stats }: { stats: WrapStats }) {
+  const month = stats.bestMonth && stats.bestMonth.count > 0 ? MONTH_NAMES[stats.bestMonth.month] : null;
+  return (
+    <Reveal className="wr-slide wr-timecapsule">
+      <Top label="A year before this one" />
+      <div className="wr-timecapsule__body">
+        <p className="wr-kicker wr-rise">Your 2025, reopened</p>
+        <p className="wr-timecapsule__year wr-rise" style={delay(160)}>2025</p>
+        <p className="wr-timecapsule__line wr-rise" style={delay(360)}>
+          Before this chapter, you made {n(stats.contributions)} contributions across {n(stats.activeDays)} active days.
+        </p>
+        <div className="wr-timecapsule__facts wr-rise" style={delay(560)}>
+          <div><strong>{n(stats.longestStreak.days)}</strong><span>day longest streak</span></div>
+          <div><strong>{n(stats.commits)}</strong><span>commits</span></div>
+          {stats.pullRequestsMerged !== null && <div><strong>{n(stats.pullRequestsMerged)}</strong><span>PRs merged</span></div>}
+        </div>
+        <p className="wr-timecapsule__close wr-rise" style={delay(800)}>
+          {month ? `${month} was your strongest month. ` : ""}That was the builder you were becoming. This is the year you’re building now.
+        </p>
+      </div>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+// ── surprise · your builder twin ───────────────────────────────────────────
+
+export function BuilderTwinSlide({ stats, twin }: {
+  stats: WrapStats;
+  twin: { login: string; displayLogin: string; avatarUrl: string; sharedOn: "persona" | "language" | "both" };
+}) {
+  const shared = twin.sharedOn === "both"
+    ? "You share the same builder DNA and top language."
+    : twin.sharedOn === "persona"
+      ? "You share the same builder DNA."
+      : `You both lean into ${stats.languages[0]?.name ?? "the same tech"}.`;
+  return (
+    <Reveal className="wr-slide wr-twin">
+      <Top label="A little Outship surprise" />
+      <div className="wr-twin__body">
+        <p className="wr-kicker wr-rise">We found your</p>
+        <p className="wr-twin__title wr-rise" style={delay(160)}>Builder twin.</p>
+        <img className="wr-twin__avatar wr-rise" style={delay(340)} src={twin.avatarUrl} alt="" width={112} height={112} loading="lazy" />
+        <a className="wr-twin__handle wr-rise" style={delay(500)} href={`https://github.com/${encodeURIComponent(twin.login)}`} target="_blank" rel="noreferrer">
+          @{twin.displayLogin}
+        </a>
+        <p className="wr-twin__why wr-rise" style={delay(680)}>{shared}</p>
+        <p className="wr-twin__foot wr-rise" style={delay(850)}>Not a clone. Just another builder moving in a similar direction.</p>
+      </div>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
 // ── 2 · the year in numbers ────────────────────────────────────────────────
 
 type Tile = { label: string; value: number; suffix?: string };

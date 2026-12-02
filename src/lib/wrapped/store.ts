@@ -256,6 +256,51 @@ export async function recordWrappedOpen(
   return { count: total, returning: changes === 0 };
 }
 
+
+
+export type BuilderTwin = {
+  login: string;
+  displayLogin: string;
+  avatarUrl: string;
+  sharedOn: "persona" | "language" | "both";
+};
+
+/** Finds the closest public, eligible builder with shared developer DNA in this year's Outship pool. */
+export async function findBuilderTwin(
+  db: D1Database,
+  stats: WrapStats,
+): Promise<BuilderTwin | null> {
+  const personaId = personaFor(stats)?.id ?? null;
+  const language = stats.languages[0]?.name ?? null;
+  if (!personaId && !language) return null;
+  const row = await db
+    .prepare(
+      `SELECT "login", "displayLogin", json_extract("stats", '$.avatarUrl') AS "avatarUrl",
+              CASE
+                WHEN "personaId" = ? AND "language" = ? THEN 'both'
+                WHEN "personaId" = ? THEN 'persona'
+                ELSE 'language'
+              END AS "sharedOn"
+         FROM "WrappedSnapshot"
+        WHERE "year" = ? AND "eligible" = 1 AND "hidden" = 0 AND "login" <> ?
+          AND (("personaId" IS NOT NULL AND "personaId" = ?) OR ("language" IS NOT NULL AND "language" = ?))
+        ORDER BY
+          CASE WHEN "personaId" = ? AND "language" = ? THEN 0
+               WHEN "personaId" = ? THEN 1 ELSE 2 END,
+          ABS("score" - (SELECT "score" FROM "WrappedSnapshot" WHERE "login" = ? AND "year" = ?)) ASC,
+          "login" ASC
+        LIMIT 1`,
+    )
+    .bind(personaId, language, personaId, stats.year, stats.login.toLowerCase(), personaId, language,
+      personaId, language, personaId, stats.login.toLowerCase(), stats.year)
+    .first<{ login: string; displayLogin: string; avatarUrl: string | null; sharedOn: "persona" | "language" | "both" }>();
+  if (!row) return null;
+  const avatarUrl = row.avatarUrl && /^https:\/\/avatars\.githubusercontent\.com\//.test(row.avatarUrl)
+    ? row.avatarUrl
+    : `https://github.com/${encodeURIComponent(row.login)}.png?size=160`;
+  return { login: row.login, displayLogin: row.displayLogin, avatarUrl, sharedOn: row.sharedOn };
+}
+
 /** Builders wrapped so far this year: a real count of stored wraps, for the landing page. */
 export async function wrappedCount(db: D1Database, year: number): Promise<number> {
   return count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedSnapshot" WHERE "year" = ?`).bind(year));

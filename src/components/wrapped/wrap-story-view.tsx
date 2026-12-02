@@ -12,7 +12,7 @@ import { shareText } from "@/lib/wrapped/copy";
 import { readmeMarkdown } from "@/lib/wrapped/readme-card";
 import { depthFor, signInHref } from "@/lib/wrapped/depth";
 import { loadRank, loadWrap, type WrapResult } from "@/lib/wrapped/load";
-import { countEvent, getWrapAttestation, recordWrappedOpen } from "@/lib/wrapped/store";
+import { countEvent, findBuilderTwin, getWrapAttestation, recordWrappedOpen } from "@/lib/wrapped/store";
 import { isFinal, yearEnd } from "@/lib/wrapped/attest";
 import { buildStorySlides } from "./build-story";
 import { StoryPlayer } from "./story-player";
@@ -121,7 +121,11 @@ export async function WrapStoryView({
   if (referredVia && result.created) {
     ctx.waitUntil(countEvent(env.DB, "referred_wrap", { channel: referredVia }).catch(() => undefined));
   }
-  const rank = await loadRank(result.snapshot);
+  const [rank, previousYear, builderTwin] = await Promise.all([
+    loadRank(result.snapshot),
+    loadWrap(stats.login, null, 2025).then((historical) => historical.ok ? historical.stats : null).catch(() => null),
+    findBuilderTwin(env.DB, stats).catch(() => null),
+  ]);
   const isOwnerNow = viewer !== null && viewer.githubLogin.toLowerCase() === stats.login.toLowerCase();
   const attestation = isOwnerNow && result.snapshot
     ? await getWrapAttestation((await getCloudflareContext({ async: true })).env.DB, stats.login, stats.year)
@@ -140,6 +144,8 @@ export async function WrapStoryView({
     ai: result.snapshot?.aiLines ?? null,
     communityOpenCount: communityOpen.count,
     hasOpenedBefore: communityOpen.returning,
+    previousYear,
+    builderTwin,
     ownerAttest:
       isOwnerNow && result.snapshot
         ? {

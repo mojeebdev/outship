@@ -21,6 +21,8 @@ import {
   hasNumbers,
   hasProjects,
   hasShipped,
+  TimeCapsuleSlide,
+  BuilderTwinSlide,
 } from "./story-slides";
 import type { StorySlide } from "./story-player";
 
@@ -37,6 +39,8 @@ export function buildStorySlides({
   ai = null,
   communityOpenCount = 0,
   hasOpenedBefore = false,
+  previousYear = null,
+  builderTwin = null,
 }: {
   stats: WrapStats;
   rank: RankView | null;
@@ -53,6 +57,8 @@ export function buildStorySlides({
   communityOpenCount?: number;
   /** True when this builder's Wrapped was opened before the current request. */
   hasOpenedBefore?: boolean;
+  previousYear?: WrapStats | null;
+  builderTwin?: { login: string; displayLogin: string; avatarUrl: string; sharedOn: "persona" | "language" | "both" } | null;
 }): StorySlide[] {
   const breakdown = scoreYear(stats);
   const persona = personaFor(stats);
@@ -65,6 +71,8 @@ export function buildStorySlides({
     hasLanguages(stats) ? { id: "languages", label: "Your tech fingerprint", seconds: 7, node: <LanguagesSlide stats={stats} rank={rank} /> } : null,
     hasProjects(stats) ? { id: "projects", label: "Your biggest projects", seconds: 8, node: <ProjectsSlide stats={stats} aiLines={ai?.projects ?? null} /> } : null,
     persona ? { id: "persona", label: "Your developer DNA", seconds: 7, node: <PersonaSlide stats={stats} persona={persona} aiLine={ai?.persona ?? null} /> } : null,
+    builderTwin ? { id: "builder-twin", label: "Your builder twin", seconds: 8, node: <BuilderTwinSlide stats={stats} twin={builderTwin} /> } : null,
+    previousYear ? { id: "time-capsule", label: "A year before this one", seconds: 9, node: <TimeCapsuleSlide stats={previousYear} /> } : null,
     { id: "score", label: "Your 2026 Score and rank", seconds: 12, node: <ScoreRevealSlide stats={stats} breakdown={breakdown} rank={rank} depth={depth} /> },
     { id: "challenge", label: "Outship someone", seconds: null, node: <ChallengeSlide stats={stats} action={challengeAction} /> },
     {

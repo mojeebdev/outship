@@ -489,3 +489,16 @@
   inset: 0;
 }
 .wr-story__slide[hidden] { display: none; }
+
+
+/* Surprise reveals: the previous-year time capsule and builder twin */
+.wr-timecapsule__body, .wr-twin__body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3cqmin; }
+.wr-timecapsule__year { font-size: 22cqmin; line-height: .9; letter-spacing: -.06em; color: var(--wr-graphic); }
+.wr-timecapsule__line, .wr-timecapsule__close, .wr-twin__why, .wr-twin__foot { max-width: 34ch; font-size: 4cqmin; line-height: 1.35; color: var(--wr-muted); }
+.wr-timecapsule__facts { display: flex; flex-wrap: wrap; gap: 3cqmin 5cqmin; padding: 3cqmin 0; border-top: 1px solid var(--wr-line); border-bottom: 1px solid var(--wr-line); }
+.wr-timecapsule__facts div { display: flex; flex-direction: column; gap: .8cqmin; }
+.wr-timecapsule__facts strong { font-size: 8cqmin; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.wr-timecapsule__facts span { font-size: 3cqmin; color: var(--wr-muted); }
+.wr-twin__title { font-size: 14cqmin; line-height: .98; letter-spacing: -.05em; color: var(--wr-graphic); }
+.wr-twin__avatar { width: 23cqmin; height: 23cqmin; border-radius: 50%; object-fit: cover; border: 2px solid var(--wr-line); }
+.wr-twin__handle { width: fit-content; font-size: 6cqmin; font-weight: 600; color: var(--wr-ink); text-decoration: underline; text-underline-offset: .2em; }
