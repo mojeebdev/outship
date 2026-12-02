@@ -293,7 +293,7 @@ export async function findBuilderTwin(
         LIMIT 1`,
     )
     .bind(personaId, language, personaId, stats.year, stats.login.toLowerCase(), personaId, language,
-      personaId, language, currentScore)
+      personaId, language, personaId, currentScore)
     .first<{ login: string; displayLogin: string; avatarUrl: string | null; sharedOn: "persona" | "language" | "both" }>();
   if (!row) return null;
   const avatarUrl = row.avatarUrl && /^https:\/\/avatars\.githubusercontent\.com\//.test(row.avatarUrl)
