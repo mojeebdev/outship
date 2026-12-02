@@ -529,3 +529,109 @@
   .wr-evolution__title, .wr-evolution__note, .wr-evolution__change, .wr-evolution__close { grid-column: 1; }
   .wr-evolution__grid { grid-column: 2; grid-row: 1 / 5; align-self: center; }
 }
+
+/* Final share screen: keep the card self-contained and reserve a separate
+   action area. The card's content scales with its own width, not the viewport. */
+.wr-final {
+  justify-content: center;
+  gap: clamp(8px, 1.6cqmin, 16px);
+  padding: 3cqmin;
+}
+.wr-final__card {
+  flex: none;
+  width: min(66cqw, 34cqh);
+  max-height: 48cqh;
+  aspect-ratio: 5 / 7;
+}
+.wr-card {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  gap: 2.8cqi;
+  padding: 6.5cqi;
+}
+.wr-card__top { flex: none; font-size: 3.8cqi; }
+.wr-card__top .wr-mark { font-size: 6cqi; }
+.wr-card__who { flex: none; min-width: 0; gap: 3cqi; }
+.wr-card__avatar { width: 14cqi; height: 14cqi; flex: none; }
+.wr-card__identity { min-width: 0; overflow: hidden; }
+.wr-card__name {
+  font-size: 3.4cqi;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wr-card__handle {
+  font-size: clamp(14px, 6.2cqi, 28px);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.wr-card__persona {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 3cqi;
+  margin-top: .8cqi;
+  padding: .8cqi 1.8cqi;
+}
+.wr-card__score { flex: none; min-height: 0; gap: .8cqi; }
+.wr-card__score-kicker { font-size: 3cqi; }
+.wr-card__score-n { font-size: clamp(52px, 25cqi, 112px); line-height: .82; }
+.wr-card__score-l { font-size: 3.8cqi; }
+.wr-card__rank {
+  flex: none;
+  max-width: 100%;
+  font-size: 3.6cqi;
+  line-height: 1.1;
+  padding: 1.5cqi 2.6cqi;
+  overflow-wrap: anywhere;
+}
+.wr-card__stats {
+  flex: none;
+  gap: 2cqi;
+  padding-top: 2.8cqi;
+}
+.wr-card__stats dd { font-size: 6.5cqi; line-height: 1; }
+.wr-card__stats dt { font-size: 2.8cqi; line-height: 1.15; overflow-wrap: anywhere; }
+.wr-card__foot { flex: none; font-size: 3cqi; }
+.wr-final__actions {
+  flex: none;
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.wr-final__downloads { gap: 6px; }
+.wr-final__owner { flex: none; }
+
+@container wrframe (min-aspect-ratio: 4 / 3) {
+  .wr-final {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 5cqmin;
+    padding: 4cqmin;
+  }
+  .wr-final__card {
+    width: min(34cqw, 42cqh);
+    max-height: 62cqh;
+    flex: none;
+  }
+  .wr-final__actions {
+    width: min(34cqw, 360px);
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .wr-final__downloads { justify-content: flex-start; }
+  .wr-final__owner { max-width: 34cqw; }
+}
+

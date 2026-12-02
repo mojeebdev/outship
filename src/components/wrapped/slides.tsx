@@ -347,13 +347,13 @@ export function FinalCardSlide({
             Challenge a friend
           </button>
         )}
+        {ownerAttest && (
+          <div className="wr-final__owner">
+            <AttestWrapButton year={stats.year} {...ownerAttest} />
+          </div>
+        )}
       </div>
       {!share && <p className="wr-final__pending">Sharing works from the public wrap page.</p>}
-      {ownerAttest && (
-        <div className="wr-final__owner">
-          <AttestWrapButton year={stats.year} {...ownerAttest} />
-        </div>
-      )}
     </Reveal>
   );
 }
