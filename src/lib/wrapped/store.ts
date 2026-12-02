@@ -112,9 +112,6 @@ export async function aiCallsToday(db: D1Database, now = new Date()): Promise<nu
 
 /** Is this snapshot still good, or should GitHub be asked again? A finished year never refreshes. */
 export function isFresh(snapshot: Pick<Snapshot, "generatedAt" | "year" | "source">, now = new Date()): boolean {
-  // A signed-in snapshot includes private contribution counts. Public refreshes
-  // cannot replace it, so wait for its owner to sign in again with GitHub.
-  if (snapshot.source === "SIGNED_IN") return true;
   const yearEnded = Date.UTC(snapshot.year + 1, 0, 1);
   if (snapshot.generatedAt.getTime() >= yearEnded) return true;
   return now.getTime() - snapshot.generatedAt.getTime() < SNAPSHOT_MAX_AGE_MS;
@@ -242,6 +239,21 @@ async function countryRank(db: D1Database, snapshot: { year: number; score: numb
   } catch {
     return null; // migration 0027 not applied yet
   }
+}
+
+/** Builders whose own Wrapped has been opened at least once this year. */
+export async function recordWrappedOpen(
+  db: D1Database,
+  login: string,
+  year: number,
+): Promise<{ count: number; returning: boolean }> {
+  const result = await db
+    .prepare(`INSERT OR IGNORE INTO "WrappedOpen" ("login", "year") VALUES (?, ?)`)
+    .bind(login.toLowerCase(), year)
+    .run();
+  const total = await count(db.prepare(`SELECT COUNT(*) AS n FROM "WrappedOpen" WHERE "year" = ?`).bind(year));
+  const changes = Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0);
+  return { count: total, returning: changes === 0 };
 }
 
 /** Builders wrapped so far this year: a real count of stored wraps, for the landing page. */
