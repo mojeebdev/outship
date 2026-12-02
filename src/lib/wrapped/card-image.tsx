@@ -36,7 +36,7 @@ function Mark({ size, bars, point }: { size: number; bars: string; point: string
 /** Card width per size; the card is always 5:7 and everything inside it scales from this width. */
 const CARD_WIDTH: Record<CardSize, number> = { story: 842, feed: 520, link: 360 };
 
-export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardTheme, rank: RankView | null = null): ImageResponse {
+export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardTheme, rank: RankView | null = null, updatedAt: Date | null = null): ImageResponse {
   const summary = rankSummary(rank, stats);
   const { score } = scoreYear(stats);
   const persona = personaFor(stats);
@@ -51,6 +51,8 @@ export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardThe
   const ink = theme === "paper" ? VOID : CREAM;
   const muted = theme === "paper" ? "#555555" : "rgba(245,245,240,0.66)";
   const glow = theme === "paper" ? "rgba(0,0,255,0.14)" : "rgba(0,0,255,0.5)";
+  const final = updatedAt !== null && updatedAt.getTime() >= Date.UTC(stats.year + 1, 0, 1);
+  const freshness = updatedAt ? ` · ${final ? "FINAL" : "LIVE"} · updated ${updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}` : "";
 
   const card = (
     <div
@@ -115,7 +117,7 @@ export function renderCardImage(stats: WrapStats, size: CardSize, theme: CardThe
         <Mark size={wide ? 32 : 38} bars={ink} point={BLUE} />
         <span>wrapped.outship.dev</span>
       </div>
-      <span style={{ fontSize: wide ? 18 : 22, color: muted }}>{`Public GitHub data, ${windowLabel(stats)}, ${stats.year}${rank?.status === "ranked" ? ` · rank as of ${stats.to}` : ""}`}</span>
+      <span style={{ fontSize: wide ? 18 : 22, color: muted }}>{`Public GitHub data, ${windowLabel(stats)}, ${stats.year}${freshness}${rank?.status === "ranked" ? ` · rank as of ${stats.to}` : ""}`}</span>
     </div>
   );
 
