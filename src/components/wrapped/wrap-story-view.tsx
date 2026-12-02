@@ -158,6 +158,8 @@ export async function WrapStoryView({
       title={`@${stats.login}'s ${stats.year} Wrapped`}
       track={publicUrl !== null}
       tier={tier}
+      updatedAt={result.snapshot?.generatedAt ?? null}
+      final={result.snapshot ? isFinal(result.snapshot) : false}
     />
   );
 }
