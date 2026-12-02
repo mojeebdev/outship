@@ -31,30 +31,56 @@ function DataNote({ stats, ai = false }: { stats: WrapStats; ai?: boolean }) {
 
 // ── 1.5 · the builder community ────────────────────────────────────────────
 
-export function CommunitySlide({ stats, otherBuildersWrapped }: { stats: WrapStats; otherBuildersWrapped: number }) {
-  const count = Math.max(0, otherBuildersWrapped);
+export function CommunitySlide({
+  stats,
+  communityOpenCount,
+  hasOpenedBefore,
+}: {
+  stats: WrapStats;
+  communityOpenCount: number;
+  hasOpenedBefore: boolean;
+}) {
+  const count = Math.max(0, communityOpenCount);
+  const priorCount = Math.max(0, count - (hasOpenedBefore ? 0 : 1));
   return (
     <Reveal className="wr-slide wr-community">
       <Top label="The builder community" />
       <div className="wr-community__body">
-        <p className="wr-kicker wr-rise">Before your story</p>
-        {count > 0 ? (
+        {hasOpenedBefore ? (
           <>
+            <p className="wr-kicker wr-rise">You&apos;re part of the story</p>
             <p className="wr-community__number wr-rise" style={delay(180)}>
               <CountUp value={count} duration={1500} />
             </p>
             <p className="wr-community__headline wr-rise" style={delay(420)}>
-              builders already have their Wrapped.
+              {count === 1 ? "builder has" : "builders have"} opened their Wrapped.
+            </p>
+            <p className="wr-community__next wr-rise" style={delay(760)}>
+              And you&apos;re one of them, @{stats.login}. Let&apos;s revisit your year.
             </p>
           </>
         ) : (
-          <p className="wr-community__headline wr-rise" style={delay(180)}>
-            You&apos;re among the first builders to unwrap the year.
-          </p>
+          <>
+            <p className="wr-kicker wr-rise">Before your story</p>
+            {priorCount > 0 ? (
+              <>
+                <p className="wr-community__number wr-rise" style={delay(180)}>
+                  <CountUp value={priorCount} duration={1500} />
+                </p>
+                <p className="wr-community__headline wr-rise" style={delay(420)}>
+                  {priorCount === 1 ? "builder has" : "builders have"} opened their Wrapped.
+                </p>
+                <p className="wr-community__next wr-rise" style={delay(760)}>
+                  You&apos;re next, @{stats.login}. Here&apos;s your year.
+                </p>
+              </>
+            ) : (
+              <p className="wr-community__headline wr-rise" style={delay(180)}>
+                You&apos;re among the first to open a Wrapped. Let&apos;s make yours count, @{stats.login}.
+              </p>
+            )}
+          </>
         )}
-        <p className="wr-community__next wr-rise" style={delay(760)}>
-          Now, let&apos;s get into yours, @{stats.login}.
-        </p>
       </div>
       <DataNote stats={stats} />
     </Reveal>
