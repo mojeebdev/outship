@@ -91,7 +91,7 @@ export function ConsistencySlide({ stats }: { stats: WrapStats }) {
           {stats.longestStreak.days > 0
             ? `You kept the rhythm going for ${n(stats.longestStreak.days)} days in a row.`
             : "Your year was made of the days you came back to build."}
-          {stats.bestMonth && stats.bestMonth.count > 0 ? ` Your strongest month was ${MONTH_NAMES[stats.bestMonth.month]}.` : ""}
+          {stats.bestMonth && stats.bestMonth.count > 0 ? ` And ${MONTH_NAMES[stats.bestMonth.month]} was when that rhythm peaked.` : ""}
         </p>
       </div>
       <div
