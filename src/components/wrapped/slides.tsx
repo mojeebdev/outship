@@ -9,7 +9,7 @@ import { intensity } from "@/lib/history";
 import { MONTH_NAMES, WEEKDAY_NAMES, windowLabel, type WrapStats } from "@/lib/wrapped/metrics";
 import type { Persona } from "@/lib/wrapped/persona";
 import { MAX_SCORE, WEIGHTS, type Component, type ScoreBreakdown } from "@/lib/wrapped/score";
-import { closingLine, openingLine, rankSummary, standoutStats } from "@/lib/wrapped/copy";
+import { openingLine, rankSummary, standoutStats } from "@/lib/wrapped/copy";
 import type { RankView } from "@/lib/wrapped/rank";
 import { DEPTH_COPY, type Depth } from "@/lib/wrapped/depth";
 import { CountUp, Reveal } from "./motion";
@@ -129,7 +129,6 @@ export function ConsistencySlide({ stats }: { stats: WrapStats }) {
           </div>
         )}
       </dl>
-      <DataNote stats={stats} />
     </Reveal>
   );
 }
@@ -294,7 +293,6 @@ export function FinalCardSlide({
   breakdown,
   persona,
   rank,
-  depth,
   downloadHref,
   share = null,
   challengeAction = null,
@@ -304,7 +302,6 @@ export function FinalCardSlide({
   breakdown: ScoreBreakdown;
   persona: Persona | null;
   rank: RankView | null;
-  depth: Depth;
   downloadHref: string;
   /** Where "Challenge a friend" submits (the /go route); null hides it. */
   challengeAction?: string | null;
@@ -352,15 +349,11 @@ export function FinalCardSlide({
         )}
       </div>
       {!share && <p className="wr-final__pending">Sharing works from the public wrap page.</p>}
-      <p className="wr-final__closing">{closingLine(stats)}</p>
       {ownerAttest && (
         <div className="wr-final__owner">
           <AttestWrapButton year={stats.year} {...ownerAttest} />
         </div>
       )}
-      <DepthLine depth={depth} className="wr-final__pending" />
-      {persona && <p className="wr-final__why">{persona.name}, because {persona.because}.</p>}
-      <DataNote stats={stats} />
     </Reveal>
   );
 }

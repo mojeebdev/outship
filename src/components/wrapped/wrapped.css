@@ -209,9 +209,9 @@
 .wr-card__stats dt { font-size: 3.4cqi; opacity: 0.86; }
 .wr-card__foot { font-size: 3.6cqi; letter-spacing: 0.06em; opacity: 0.86; }
 
-.wr-final { align-items: center; justify-content: safe center; text-align: center; overflow-y: auto; overscroll-behavior: contain; }
+.wr-final { align-items: center; justify-content: safe center; text-align: center; overflow-y: auto; overscroll-behavior: contain; gap: 2cqmin; }
 .wr-final > * { flex-shrink: 0; }
-.wr-final__card { container-type: inline-size; width: min(74cqw, 44cqh); }
+.wr-final__card { container-type: inline-size; width: min(78cqw, 46cqh); }
 .wr-final__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 2cqmin; }
 .wr-final__downloads { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .wr-btn {

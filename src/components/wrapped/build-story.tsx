@@ -77,7 +77,7 @@ export function buildStorySlides({
       id: "card",
       label: "Your Wrapped card",
       seconds: null,
-      node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} rank={rank} depth={depth} downloadHref={downloadHref} share={share} challengeAction={share ? challengeAction : null} ownerAttest={ownerAttest} />,
+      node: <FinalCardSlide stats={stats} breakdown={breakdown} persona={persona} rank={rank} downloadHref={downloadHref} share={share} challengeAction={share ? challengeAction : null} ownerAttest={ownerAttest} />,
     },
   ];
   return slides.filter((slide): slide is StorySlide => slide !== null);
