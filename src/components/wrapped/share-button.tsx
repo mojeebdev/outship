@@ -1,12 +1,11 @@
 "use client";
 
-// Share a wrap through explicit channels (including the X quote-post intent)
-// or the optional native share sheet. Every shared link carries
+// Share a wrap. On mobile the primary button opens the native share sheet
+// immediately. The custom menu is a fixed bottom sheet so it can never be
+// clipped by the slide's overflow:hidden. Every shared link carries
 // ?ref=<channel> so referred visits can be counted (daily totals only).
 
-import { useState } from "react";
-
-const WRAPPED_ANNOUNCEMENT_URL = "https://x.com/MojeebMotion/status/2127294527501140201";
+import { useEffect, useRef, useState } from "react";
 
 function track(channel: string, tier: string) {
   try {
@@ -27,23 +26,52 @@ export function ShareButton({ url, text, title, tier, readme }: { url: string; t
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedReadme, setCopiedReadme] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const share = () => setOpen((value) => !value);
+  const canNative = typeof navigator !== "undefined" && "share" in navigator;
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const onClick = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open]);
 
   const shareNative = async () => {
-    const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
-    if (!nav.share) return;
+    if (!canNative) return false;
     try {
       const link = withRef(url, "native");
-      await nav.share({ title, text: text.replace(url, link), url: link });
+      await navigator.share({ title, text: text.replace(url, link), url: link });
       track("native", tier);
+      setOpen(false);
+      return true;
     } catch {
-      // User cancelled or the native share sheet is unavailable.
+      // User cancelled or native share is unavailable.
+      return false;
     }
   };
 
+  const onShareClick = async () => {
+    // Prefer the native sheet on mobile. Fall back to the menu.
+    if (canNative) {
+      const ok = await shareNative();
+      if (ok) return;
+    }
+    setOpen((value) => !value);
+  };
+
+  // Clean X post of the user's own card (no forced quote of the announcement).
   const xText = text.replace(url, withRef(url, "x"));
-  const xShareUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(WRAPPED_ANNOUNCEMENT_URL)}`;
+  const xShareUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}`;
 
   const links: [string, string, string][] = [
     ["x", "X", xShareUrl],
@@ -54,54 +82,58 @@ export function ShareButton({ url, text, title, tier, readme }: { url: string; t
 
   return (
     <div className="wr-share">
-      <button type="button" className="wr-btn wr-btn--primary" onClick={share} aria-expanded={open}>
+      <button type="button" className="wr-btn wr-btn--primary" onClick={onShareClick} aria-expanded={open} aria-haspopup="true">
         Share
       </button>
       {open && (
-        <div className="wr-share__menu" role="group" aria-label="Share on">
-          {links.map(([channel, label, href]) => (
-            <a key={channel} className="wr-btn" href={href} target="_blank" rel="noopener noreferrer" onClick={() => track(channel, tier)}>
-              {label}
-            </a>
-          ))}
-          {typeof navigator !== "undefined" && "share" in navigator && (
-            <button type="button" className="wr-btn" onClick={shareNative}>
-              More sharing options
-            </button>
-          )}
-          <button
-            type="button"
-            className="wr-btn"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(withRef(url, "copy"));
-                setCopied(true);
-                track("copy", tier);
-              } catch {
-                setCopied(false);
-              }
-            }}
-          >
-            {copied ? "Link copied" : "Copy link"}
-          </button>
-          {readme && (
+        <>
+          <div className="wr-share__backdrop" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div className="wr-share__menu" ref={menuRef} role="dialog" aria-label="Share on">
+            <div className="wr-share__handle" aria-hidden="true" />
+            {links.map(([channel, label, href]) => (
+              <a key={channel} className="wr-btn" href={href} target="_blank" rel="noopener noreferrer" onClick={() => track(channel, tier)}>
+                {label}
+              </a>
+            ))}
+            {canNative && (
+              <button type="button" className="wr-btn" onClick={shareNative}>
+                More sharing options
+              </button>
+            )}
             <button
               type="button"
               className="wr-btn"
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(readme);
-                  setCopiedReadme(true);
-                  track("readme", tier);
+                  await navigator.clipboard.writeText(withRef(url, "copy"));
+                  setCopied(true);
+                  track("copy", tier);
                 } catch {
-                  setCopiedReadme(false);
+                  setCopied(false);
                 }
               }}
             >
-              {copiedReadme ? "README card copied" : "Copy README card"}
+              {copied ? "Link copied" : "Copy link"}
             </button>
-          )}
-        </div>
+            {readme && (
+              <button
+                type="button"
+                className="wr-btn"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(readme);
+                    setCopiedReadme(true);
+                    track("readme", tier);
+                  } catch {
+                    setCopiedReadme(false);
+                  }
+                }}
+              >
+                {copiedReadme ? "README card copied" : "Copy README card"}
+              </button>
+            )}
+          </div>
+        </>
       )}
     </div>
   );
