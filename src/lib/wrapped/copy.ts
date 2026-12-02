@@ -79,6 +79,15 @@ export function rankSummary(rank: RankView | null, stats: WrapStats): {
   };
 }
 
+/** A personal sign-off grounded in the builder's actual year. */
+export function closingLine(stats: WrapStats): string {
+  if (stats.releases && stats.releases.count > 0) return "You turned effort into releases people can use. Keep shipping.";
+  if ((stats.pullRequestsMerged ?? 0) > 0) return "Your work made it beyond your own drafts and into shared projects. Keep building together.";
+  if (stats.activeDays >= 150) return "You kept showing up, and that consistency became its own achievement.";
+  if (stats.contributions > 0) return "Every contribution added another line to your story. Your next chapter is yours to write.";
+  return "This is a snapshot, not a verdict. Your next chapter is still yours to write.";
+}
+
 /**
  * The prefilled X post (spec §7.3), from real numbers and the true headline
  * rank only. Without a headline rank it leads with the year itself, never a
