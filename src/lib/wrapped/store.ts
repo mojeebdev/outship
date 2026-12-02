@@ -111,7 +111,10 @@ export async function aiCallsToday(db: D1Database, now = new Date()): Promise<nu
 }
 
 /** Is this snapshot still good, or should GitHub be asked again? A finished year never refreshes. */
-export function isFresh(snapshot: Pick<Snapshot, "generatedAt" | "year">, now = new Date()): boolean {
+export function isFresh(snapshot: Pick<Snapshot, "generatedAt" | "year" | "source">, now = new Date()): boolean {
+  // A signed-in snapshot includes private contribution counts. Public refreshes
+  // cannot replace it, so wait for its owner to sign in again with GitHub.
+  if (snapshot.source === "SIGNED_IN") return true;
   const yearEnded = Date.UTC(snapshot.year + 1, 0, 1);
   if (snapshot.generatedAt.getTime() >= yearEnded) return true;
   return now.getTime() - snapshot.generatedAt.getTime() < SNAPSHOT_MAX_AGE_MS;
@@ -485,6 +488,27 @@ export async function enqueueOutshipBuilders(db: D1Database, year: number, limit
 }
 
 /** Wraps of builders who signed in to Outship count as claimed: it's the same GitHub account. */
+/**
+ * Re-queues old public snapshots in small batches. Signed-in snapshots are
+ * deliberately excluded: only their owner can refresh the private counts.
+ * Completed/failed jobs do not block a later refresh; the partial unique index
+ * prevents duplicate pending jobs.
+ */
+export async function enqueueStalePublicWraps(db: D1Database, year: number, limit: number, now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - SNAPSHOT_MAX_AGE_MS).toISOString();
+  const result = await db
+    .prepare(
+      `INSERT OR IGNORE INTO "WrappedJob" ("login", "year")
+       SELECT "login", "year" FROM "WrappedSnapshot"
+        WHERE "year" = ? AND "source" = 'PUBLIC' AND "generatedAt" <= ?
+        ORDER BY "generatedAt" ASC, "login" ASC
+        LIMIT ?`,
+    )
+    .bind(year, cutoff, limit)
+    .run();
+  return Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0);
+}
+
 export async function claimOutshipBuilders(db: D1Database, year: number): Promise<number> {
   const result = await db
     .prepare(
