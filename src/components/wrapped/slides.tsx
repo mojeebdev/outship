@@ -265,14 +265,16 @@ export function WrappedCard({
       </header>
       <div className="wr-card__who">
         <Avatar stats={stats} className="wr-card__avatar" />
-        <div>
+        <div className="wr-card__identity">
+          {stats.name && <p className="wr-card__name">{stats.name}</p>}
           <p className="wr-card__handle">@{stats.login}</p>
-          {persona && <p className="wr-card__persona">{persona.name}</p>}
+          <p className="wr-card__persona">{persona?.name ?? (stats.languages[0]?.name ? `${stats.languages[0].name} Builder` : "Independent Builder")}</p>
         </div>
       </div>
       <div className="wr-card__score">
+        <span className="wr-card__score-kicker">Your builder score</span>
         <span className="wr-card__score-n">{n(breakdown.score)}</span>
-        <span className="wr-card__score-l">2026 Score</span>
+        <span className="wr-card__score-l">{stats.year} Score</span>
       </div>
       <p className="wr-card__rank">{rankSummary(rank, stats).pill}</p>
       <dl className="wr-card__stats">
