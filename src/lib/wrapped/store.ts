@@ -491,8 +491,8 @@ export async function enqueueOutshipBuilders(db: D1Database, year: number, limit
 /**
  * Re-queues old public snapshots in small batches. Signed-in snapshots are
  * deliberately excluded: only their owner can refresh the private counts.
- * Completed/failed jobs do not block a later refresh; the partial unique index
- * prevents duplicate pending jobs.
+ * Completed jobs can be queued again; recently failed jobs get a 24-hour
+ * cooldown, and the partial unique index prevents duplicate pending jobs.
  */
 export async function enqueueStalePublicWraps(db: D1Database, year: number, limit: number, now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - SNAPSHOT_MAX_AGE_MS).toISOString();
