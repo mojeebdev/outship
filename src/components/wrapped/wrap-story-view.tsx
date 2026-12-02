@@ -117,7 +117,7 @@ export async function WrapStoryView({
 
   const { stats } = result;
   const { env, ctx } = await getCloudflareContext({ async: true });
-  const buildersAhead = Math.max(0, await wrappedCount(env.DB, stats.year).catch(() => 0) - 1);
+  const otherBuildersWrapped = Math.max(0, await wrappedCount(env.DB, stats.year).catch(() => 0) - 1);
   if (referredVia && result.created) {
     ctx.waitUntil(countEvent(env.DB, "referred_wrap", { channel: referredVia }).catch(() => undefined));
   }
@@ -138,7 +138,7 @@ export async function WrapStoryView({
     canHide: isOwner && result.snapshot !== null && publicUrl !== null,
     ownerCountry: isOwner && result.snapshot ? { country: result.snapshot.country, optedOut: result.snapshot.countryOptOut } : null,
     ai: result.snapshot?.aiLines ?? null,
-    buildersAhead,
+    otherBuildersWrapped,
     ownerAttest:
       isOwnerNow && result.snapshot
         ? {
