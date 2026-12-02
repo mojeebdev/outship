@@ -47,6 +47,8 @@ export function StoryPlayer({
   title,
   track = false,
   tier = "",
+  updatedAt = null,
+  final = false,
 }: {
   slides: StorySlide[];
   closeHref: string;
@@ -55,6 +57,8 @@ export function StoryPlayer({
   /** Count rank-reached and story-completed (public wraps only). */
   track?: boolean;
   tier?: string;
+  updatedAt?: Date | null;
+  final?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -133,6 +137,11 @@ export function StoryPlayer({
           <span className="wr-story__count">
             {index + 1} / {slides.length}
           </span>
+          {updatedAt && (
+            <span className="wr-story__freshness" data-state={final ? "final" : "live"}>
+              {final ? "Final" : "Live"} · updated {updatedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}
+            </span>
+          )}
           {current.seconds !== null && !reduced && (
             <button type="button" className="wr-story__btn" onClick={() => setPaused((value) => !value)} aria-pressed={paused}>
               {paused ? "Play" : "Pause"}
