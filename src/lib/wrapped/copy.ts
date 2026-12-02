@@ -18,18 +18,24 @@ export function openingLine(stats: WrapStats): string {
   return parts.length === 1 ? `${parts[0]}.` : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}.`;
 }
 
-/** Up to three standout stats, real and non-zero, in priority order. */
+/** Up to five standout stats for the share card: a fuller year overview. */
 export function standoutStats(stats: WrapStats): { label: string; value: string }[] {
+  const topLang = stats.languages[0];
+  const topRepo = stats.topRepos[0];
   const candidates: ({ label: string; value: string } | null)[] = [
-    stats.releases && stats.releases.count > 0
-      ? { label: "Releases shipped", value: `${n(stats.releases.count)}${stats.releases.atLeast ? "+" : ""}` }
-      : null,
-    stats.pullRequestsMerged ? { label: "PRs merged", value: n(stats.pullRequestsMerged) } : null,
+    stats.contributions > 0 ? { label: "Contributions", value: n(stats.contributions) } : null,
     stats.activeDays > 0 ? { label: "Active days", value: n(stats.activeDays) } : null,
     stats.longestStreak.days > 1 ? { label: "Longest streak", value: `${n(stats.longestStreak.days)}d` } : null,
-    stats.contributions > 0 ? { label: "Contributions", value: n(stats.contributions) } : null,
+    stats.releases && stats.releases.count > 0
+      ? { label: "Releases", value: `${n(stats.releases.count)}${stats.releases.atLeast ? "+" : ""}` }
+      : stats.pullRequestsMerged
+        ? { label: "PRs merged", value: n(stats.pullRequestsMerged) }
+        : null,
+    topLang ? { label: topLang.name, value: `${Math.round(topLang.share * 100)}%` } : null,
+    topRepo ? { label: topRepo.name.split("/").pop() ?? topRepo.name, value: n(topRepo.contributions) } : null,
+    stats.bestMonth && stats.bestMonth.count > 0 ? { label: MONTH_NAMES[stats.bestMonth.month], value: n(stats.bestMonth.count) } : null,
   ];
-  return candidates.filter((item): item is { label: string; value: string } => item !== null).slice(0, 3);
+  return candidates.filter((item): item is { label: string; value: string } => item !== null).slice(0, 5);
 }
 
 /**

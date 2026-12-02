@@ -1,9 +1,8 @@
 "use client";
 
-// Share a wrap. On mobile the primary button opens the native share sheet
-// immediately. The custom menu is a fixed bottom sheet so it can never be
-// clipped by the slide's overflow:hidden. Every shared link carries
-// ?ref=<channel> so referred visits can be counted (daily totals only).
+// Share a wrap. Primary action prefers native share (with the card image
+// when the browser supports file sharing). The custom menu is a fixed
+// bottom sheet. Every shared link carries ?ref=<channel>.
 
 import { useEffect, useRef, useState } from "react";
 
@@ -22,10 +21,26 @@ function track(channel: string, tier: string) {
 
 const withRef = (url: string, ref: string) => `${url}${url.includes("?") ? "&" : "?"}ref=${ref}`;
 
-export function ShareButton({ url, text, title, tier, readme }: { url: string; text: string; title: string; tier: string; readme?: string }) {
+export function ShareButton({
+  url,
+  text,
+  title,
+  tier,
+  readme,
+  imageUrl,
+}: {
+  url: string;
+  text: string;
+  title: string;
+  tier: string;
+  readme?: string;
+  /** Optional story-size card image for file sharing. */
+  imageUrl?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedReadme, setCopiedReadme] = useState(false);
+  const [sharingImage, setSharingImage] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const canNative = typeof navigator !== "undefined" && "share" in navigator;
@@ -46,30 +61,40 @@ export function ShareButton({ url, text, title, tier, readme }: { url: string; t
     };
   }, [open]);
 
-  const shareNative = async () => {
+  const shareNative = async (withImage = false) => {
     if (!canNative) return false;
     try {
-      const link = withRef(url, "native");
-      await navigator.share({ title, text: text.replace(url, link), url: link });
-      track("native", tier);
+      const link = withRef(url, withImage ? "native-image" : "native");
+      const payload: ShareData = { title, text: text.replace(url, link), url: link };
+
+      if (withImage && imageUrl) {
+        const res = await fetch(imageUrl);
+        if (res.ok) {
+          const blob = await res.blob();
+          const file = new File([blob], "outship-wrapped.png", { type: blob.type || "image/png" });
+          if (navigator.canShare?.({ files: [file] })) {
+            payload.files = [file];
+          }
+        }
+      }
+
+      await navigator.share(payload);
+      track(withImage ? "native-image" : "native", tier);
       setOpen(false);
       return true;
     } catch {
-      // User cancelled or native share is unavailable.
       return false;
     }
   };
 
   const onShareClick = async () => {
-    // Prefer the native sheet on mobile. Fall back to the menu.
     if (canNative) {
-      const ok = await shareNative();
+      const ok = await shareNative(!!imageUrl);
       if (ok) return;
     }
     setOpen((value) => !value);
   };
 
-  // Clean X post of the user's own card (no forced quote of the announcement).
   const xText = text.replace(url, withRef(url, "x"));
   const xShareUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}`;
 
@@ -82,21 +107,34 @@ export function ShareButton({ url, text, title, tier, readme }: { url: string; t
 
   return (
     <div className="wr-share">
-      <button type="button" className="wr-btn wr-btn--primary" onClick={onShareClick} aria-expanded={open} aria-haspopup="true">
-        Share
+      <button type="button" className="wr-btn wr-btn--primary" onClick={onShareClick} aria-expanded={open} aria-haspopup="true" disabled={sharingImage}>
+        {sharingImage ? "Preparing…" : "Share"}
       </button>
       {open && (
         <>
           <div className="wr-share__backdrop" onClick={() => setOpen(false)} aria-hidden="true" />
           <div className="wr-share__menu" ref={menuRef} role="dialog" aria-label="Share on">
             <div className="wr-share__handle" aria-hidden="true" />
+            {imageUrl && canNative && (
+              <button
+                type="button"
+                className="wr-btn wr-btn--primary"
+                onClick={async () => {
+                  setSharingImage(true);
+                  await shareNative(true);
+                  setSharingImage(false);
+                }}
+              >
+                Share image
+              </button>
+            )}
             {links.map(([channel, label, href]) => (
               <a key={channel} className="wr-btn" href={href} target="_blank" rel="noopener noreferrer" onClick={() => track(channel, tier)}>
                 {label}
               </a>
             ))}
             {canNative && (
-              <button type="button" className="wr-btn" onClick={shareNative}>
+              <button type="button" className="wr-btn" onClick={() => shareNative(false)}>
                 More sharing options
               </button>
             )}
