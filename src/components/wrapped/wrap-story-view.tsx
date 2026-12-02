@@ -116,10 +116,9 @@ export async function WrapStoryView({
   }
 
   const { stats } = result;
-  const { env } = await getCloudflareContext({ async: true });
+  const { env, ctx } = await getCloudflareContext({ async: true });
   const buildersAhead = Math.max(0, await wrappedCount(env.DB, stats.year).catch(() => 0) - 1);
   if (referredVia && result.created) {
-    const { env, ctx } = await getCloudflareContext({ async: true });
     ctx.waitUntil(countEvent(env.DB, "referred_wrap", { channel: referredVia }).catch(() => undefined));
   }
   const rank = await loadRank(result.snapshot);
