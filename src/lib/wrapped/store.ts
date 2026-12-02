@@ -499,12 +499,17 @@ export async function enqueueStalePublicWraps(db: D1Database, year: number, limi
   const result = await db
     .prepare(
       `INSERT OR IGNORE INTO "WrappedJob" ("login", "year")
-       SELECT "login", "year" FROM "WrappedSnapshot"
-        WHERE "year" = ? AND "source" = 'PUBLIC' AND "generatedAt" <= ?
-        ORDER BY "generatedAt" ASC, "login" ASC
+       SELECT "login", "year" FROM "WrappedSnapshot" s
+        WHERE s."year" = ? AND s."source" = 'PUBLIC' AND s."generatedAt" <= ?
+          AND NOT EXISTS (
+            SELECT 1 FROM "WrappedJob" j
+             WHERE j."login" = s."login" AND j."year" = s."year"
+               AND j."status" = 'FAILED' AND j."updatedAt" > ?
+          )
+        ORDER BY s."generatedAt" ASC, s."login" ASC
         LIMIT ?`,
     )
-    .bind(year, cutoff, limit)
+    .bind(year, cutoff, cutoff, limit)
     .run();
   return Number((result as { meta?: { changes?: number } }).meta?.changes ?? 0);
 }
