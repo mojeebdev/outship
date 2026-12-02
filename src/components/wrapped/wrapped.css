@@ -448,6 +448,8 @@
 }
 .wr-story__controls:hover, .wr-story__controls:focus-within { opacity: 1; }
 .wr-story__count { color: var(--wr-muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+.wr-story__freshness { color: var(--wr-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wr-story__freshness[data-state="final"] { color: var(--wr-graphic); }
 .wr-story__btn {
   min-height: 28px;
   padding: 0 8px;
