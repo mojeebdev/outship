@@ -331,7 +331,7 @@ export function FinalCardSlide({
             Share
           </button>
         )}
-        <div className="wr-final__downloads" style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+        <div className="wr-final__downloads">
           <a className="wr-btn" href={storyHref} download>
             Story
           </a>
