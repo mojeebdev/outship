@@ -31,8 +31,8 @@ export function standoutStats(stats: WrapStats): { label: string; value: string 
       : stats.pullRequestsMerged
         ? { label: "PRs merged", value: n(stats.pullRequestsMerged) }
         : null,
-    topLang ? { label: topLang.name, value: `${Math.round(topLang.share * 100)}%` } : null,
     topRepo ? { label: topRepo.name.split("/").pop() ?? topRepo.name, value: n(topRepo.contributions) } : null,
+    topLang ? { label: topLang.name, value: `${Math.round(topLang.share * 100)}%` } : null,
     stats.bestMonth && stats.bestMonth.count > 0 ? { label: MONTH_NAMES[stats.bestMonth.month], value: n(stats.bestMonth.count) } : null,
   ];
   return candidates.filter((item): item is { label: string; value: string } => item !== null).slice(0, 5);
