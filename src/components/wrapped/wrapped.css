@@ -79,6 +79,12 @@
 .wr-open__handle { display: block; overflow-wrap: anywhere; }
 .wr-open__line { font-size: 4.8cqmin; line-height: 1.35; color: var(--wr-muted); max-width: 32ch; }
 
+/* 1.5 · community reveal */
+.wr-community__body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3cqmin; }
+.wr-community__number { font-size: clamp(4rem, 24cqmin, 13rem); line-height: 0.88; font-weight: 600; letter-spacing: -0.065em; color: var(--wr-graphic); font-variant-numeric: tabular-nums; }
+.wr-community__headline { max-width: 15ch; font-size: 7cqmin; line-height: 1.08; font-weight: 500; letter-spacing: -0.035em; }
+.wr-community__next { margin-top: 2cqmin; font-size: 4.5cqmin; line-height: 1.35; color: var(--wr-muted); }
+
 @container wrframe (min-aspect-ratio: 4 / 3) {
   .wr-open__body { flex-direction: row; align-items: center; gap: 7cqmin; }
   .wr-open__avatar { width: 34cqmin; height: 34cqmin; }
