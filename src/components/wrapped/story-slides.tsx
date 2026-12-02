@@ -119,7 +119,7 @@ export function NumbersSlide({ stats }: { stats: WrapStats }) {
   return (
     <Reveal className="wr-slide wr-numbers">
       <Top label="Your year in numbers" />
-      <p className="wr-numbers__story wr-rise" style={delay(100)}>{numberStoryLine(stats)}</p>
+      <p className="wr-numbers__story wr-rise" style={delay(100)}>{numberStoryLine(stats)} This is the pace your year took.</p>
       <ul className="wr-tiles">
         {numberTiles(stats).map((tile, i) => (
           <li key={tile.label} className="wr-rise" style={delay(150 + i * 220)}>
@@ -167,7 +167,13 @@ export function ShippedSlide({ stats }: { stats: WrapStats }) {
         ))}
       </dl>
       <p className="wr-shipped__motto wr-rise" style={delay(1200)}>
-        Outship counts what ships: releases, merged work and new projects.
+        {releases > 0 && merged > 0
+          ? "The work did not stop at writing code. You turned it into releases and merged changes."
+          : releases > 0
+            ? "Those releases are the moments your work became something others could use."
+            : merged > 0
+              ? "A merged pull request means your work made it into something beyond a draft."
+              : "These repositories are where your year started taking shape."}
       </p>
       <DataNote stats={stats} />
     </Reveal>
@@ -193,7 +199,7 @@ export function LanguagesSlide({ stats, rank }: { stats: WrapStats; rank: RankVi
         <p className="wr-kicker">Mostly</p>
         <p className="wr-langs__name">{top.name}</p>
         <p className="wr-sub">{percent(top.share)} of your public commits, weighted by repo</p>
-      <p className="wr-langs__observation wr-rise" style={delay(260)}>This is the language your public work kept coming back to.</p>
+      <p className="wr-langs__observation wr-rise" style={delay(260)}>Across the projects you touched, this is the language your public work kept returning to.</p>
       </div>
       <div className="wr-stack" role="img" aria-label={stats.languages.map((language) => `${language.name} ${percent(language.share)}`).join(", ")}>
         {stats.languages.map((language, i) => (
@@ -224,7 +230,9 @@ export function ProjectsSlide({ stats, aiLines = null }: { stats: WrapStats; aiL
   return (
     <Reveal className="wr-slide wr-projects">
       <Top label="Your biggest projects" />
-      <p className="wr-projects__story wr-rise" style={delay(100)}>A lot of this year has a home: {stats.topRepos[0]?.name}.</p>
+      <p className="wr-projects__story wr-rise" style={delay(100)}>
+        The pattern in your year has a few familiar places. The biggest is {stats.topRepos[0]?.name}, with {n(stats.topRepos[0]?.contributions ?? 0)} commit contributions.
+      </p>
       <ol className="wr-projects__list">
         {stats.topRepos.map((repo, i) => (
           <li key={repo.name} className="wr-rise" style={delay(200 + i * 260)}>
