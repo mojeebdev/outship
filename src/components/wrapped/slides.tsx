@@ -312,6 +312,12 @@ export function FinalCardSlide({
   /** Null on the review page: sharing only happens from a public wrap URL. */
   share?: { url: string; text: string; title: string; tier: string; readme?: string } | null;
 }) {
+  const base = downloadHref.split("?")[0];
+  const u = new URLSearchParams(downloadHref.split("?")[1] || "").get("u") || "";
+  const storyHref = `${base}?u=${encodeURIComponent(u)}&size=story`;
+  const feedHref = `${base}?u=${encodeURIComponent(u)}&size=feed`;
+  const linkHref = `${base}?u=${encodeURIComponent(u)}&size=link`;
+
   return (
     <Reveal className="wr-slide wr-final">
       <div className="wr-final__card wr-flip">
@@ -319,15 +325,23 @@ export function FinalCardSlide({
       </div>
       <div className="wr-final__actions">
         {share ? (
-          <ShareButton {...share} />
+          <ShareButton {...share} imageUrl={storyHref} />
         ) : (
           <button type="button" className="wr-btn wr-btn--primary" disabled>
             Share
           </button>
         )}
-        <a className="wr-btn" href={downloadHref} download>
-          Download
-        </a>
+        <div className="wr-final__downloads" style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+          <a className="wr-btn" href={storyHref} download>
+            Story
+          </a>
+          <a className="wr-btn" href={feedHref} download>
+            Square
+          </a>
+          <a className="wr-btn" href={linkHref} download>
+            Link
+          </a>
+        </div>
         {challengeAction ? (
           <ChallengeButton action={challengeAction} login={stats.login.toLowerCase()} />
         ) : (
