@@ -212,6 +212,13 @@ test("the window ends now during the year and on Dec 31 after it", () => {
   assert.match(wrapVariables("ada", 2026, NOW).mergedOthers, /-user:ada merged:2026-01-01\.\.2026-03-10$/);
 });
 
+test("a year remains provisional until its final snapshot is fetched after year end", () => {
+  const beforeClose = new Date("2026-12-31T23:59:59.999Z");
+  const atClose = new Date("2027-01-01T00:00:00.000Z");
+  assert.equal(isFresh({ generatedAt: beforeClose, year: 2026, source: "PUBLIC" }, atClose), false);
+  assert.equal(isFresh({ generatedAt: atClose, year: 2026, source: "PUBLIC" }, atClose), true);
+});
+
 test("public wraps refresh daily while signed-in wraps wait for their owner", () => {
   const recent = new Date(NOW.getTime() - 12 * 60 * 60 * 1000);
   const stale = new Date(NOW.getTime() - SNAPSHOT_MAX_AGE_MS - 1);
