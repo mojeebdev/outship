@@ -21,6 +21,7 @@ const ERRORS: Record<string, string> = {
 export async function WrappedLanding({ error, via = null }: { error: string | null; via?: string | null }) {
   const host = (await headers()).get("host");
   const base = wrappedBasePathFor(host);
+  const finalEdition = Date.now() >= Date.UTC(WRAP_YEAR + 1, 0, 1);
   const { env, ctx } = await getCloudflareContext({ async: true });
   const [count, recent] = await Promise.all([
     wrappedCount(env.DB, WRAP_YEAR).catch(() => null),
@@ -50,7 +51,7 @@ export async function WrappedLanding({ error, via = null }: { error: string | nu
         <h1 className="wrw-title">
           Your year. Your code. <span>Your rank.</span>
         </h1>
-        <p className="wrw-sub">Your {WRAP_YEAR} on GitHub, wrapped and ranked among builders on Outship. Public data only, no sign-up.</p>
+        <p className="wrw-sub">Your {WRAP_YEAR} on GitHub, wrapped and ranked among builders on Outship. Public data only, no sign-up. {finalEdition ? "The year is complete; this is the final edition." : "This is a live edition: activity keeps counting through December 31."}</p>
 
         <form className="wrw-form" method="get" action={wrappedHref(base, "/go")}>
           <label htmlFor="wrw-u" className="wr-visually-hidden">
