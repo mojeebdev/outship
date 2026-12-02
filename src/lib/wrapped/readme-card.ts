@@ -6,13 +6,15 @@ import type { WrapStats } from "./metrics";
 import type { RankView } from "./rank";
 import { scoreYear } from "./score";
 
+// Built with concatenation so the source stays valid even if a tool decodes entities.
+const AMP = "&" + "amp;";
+const LT = "&" + "lt;";
+const GT = "&" + "gt;";
+const QUOT = "&" + "quot;";
+const APOS = "&" + "#39;";
+
 const escape = (value: string) =>
-  value
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, """)
-    .replace(/'/g, "&#39;");
+  value.replace(/&/g, AMP).replace(/</g, LT).replace(/>/g, GT).replace(/"/g, QUOT).replace(/'/g, APOS);
 
 const FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 
