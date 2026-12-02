@@ -123,7 +123,7 @@ export async function WrapStoryView({
   }
   const [rank, previousYear, builderTwin] = await Promise.all([
     loadRank(result.snapshot),
-    loadWrap(stats.login, null, 2025).then((historical) => historical.ok ? historical.stats : null).catch(() => null),
+    loadWrap(stats.login, null, 2025).then((historical) => historical.ok && !historical.snapshot?.hidden ? historical.stats : null).catch(() => null),
     findBuilderTwin(env.DB, stats).catch(() => null),
   ]);
   const isOwnerNow = viewer !== null && viewer.githubLogin.toLowerCase() === stats.login.toLowerCase();
