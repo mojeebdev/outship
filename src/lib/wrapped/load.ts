@@ -138,12 +138,21 @@ async function generate(db: D1Database, login: string, year: number): Promise<{ 
   const stats = buildStats(fetched.json, year);
   if (!stats) return { ok: false, reason: "unavailable" };
   const previous = await stored(() => getSnapshot(db, login, year), null);
+  // Refresh public activity daily without discarding the last owner-verified
+  // private contribution count. That count is refreshed on the next sign-in.
+  const refreshedStats =
+    previous?.source === "SIGNED_IN"
+      ? { ...stats, privateContributions: previous.stats.privateContributions }
+      : stats;
   const savedAt = new Date();
-  const saved = await stored(() => saveSnapshot(db, stats, { source: "PUBLIC", cost: fetched.cost, now: savedAt }), null);
+  const saved = await stored(
+    () => saveSnapshot(db, refreshedStats, { source: previous?.source === "SIGNED_IN" ? "SIGNED_IN" : "PUBLIC", cost: fetched.cost, now: savedAt }),
+    null,
+  );
   const snapshot = await withAiLines(db, saved, savedAt, previous);
   await stored(() => countEvent(db, "generate"), undefined);
   console.log(`wrapped: built ${stats.login} in ${Date.now() - started}ms, cost ${fetched.cost}`);
-  return { ok: true, stats: snapshot?.stats ?? stats, snapshot };
+  return { ok: true, stats: snapshot?.stats ?? refreshedStats, snapshot };
 }
 
 /**
