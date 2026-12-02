@@ -196,6 +196,7 @@ export function ProjectsSlide({ stats, aiLines = null }: { stats: WrapStats; aiL
   return (
     <Reveal className="wr-slide wr-projects">
       <Top label="Your biggest projects" />
+      <p className="wr-projects__story wr-rise" style={delay(100)}>A lot of this year has a home: {stats.topRepos[0]?.name}.</p>
       <ol className="wr-projects__list">
         {stats.topRepos.map((repo, i) => (
           <li key={repo.name} className="wr-rise" style={delay(200 + i * 260)}>
