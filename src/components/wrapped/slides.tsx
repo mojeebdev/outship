@@ -15,7 +15,6 @@ import { DEPTH_COPY, type Depth } from "@/lib/wrapped/depth";
 import { CountUp, Reveal } from "./motion";
 import { ShareButton } from "./share-button";
 import { ChallengeButton } from "./challenge-button";
-import { CountryButton, VisibilityButton } from "./visibility-button";
 import { AttestWrapButton } from "./attest-wrap-button";
 
 const n = (value: number) => value.toLocaleString("en-US");
@@ -299,8 +298,6 @@ export function FinalCardSlide({
   downloadHref,
   share = null,
   challengeAction = null,
-  canHide = false,
-  ownerCountry = null,
   ownerAttest = null,
 }: {
   stats: WrapStats;
@@ -311,10 +308,6 @@ export function FinalCardSlide({
   downloadHref: string;
   /** Where "Challenge a friend" submits (the /go route); null hides it. */
   challengeAction?: string | null;
-  /** The signed-in owner can hide their wrap from here. */
-  canHide?: boolean;
-  /** The owner's country controls: the code shown, and whether they removed it. */
-  ownerCountry?: { country: string | null; optedOut: boolean } | null;
   /** The owner's "Attest my year on Base" state. */
   ownerAttest?: { final: boolean; attestedUid: string | null; opensAt: string } | null;
   /** Null on the review page: sharing only happens from a public wrap URL. */
@@ -360,11 +353,9 @@ export function FinalCardSlide({
       </div>
       {!share && <p className="wr-final__pending">Sharing works from the public wrap page.</p>}
       <p className="wr-final__closing">{closingLine(stats)}</p>
-      {canHide && (
+      {ownerAttest && (
         <div className="wr-final__owner">
-          <VisibilityButton hidden={false} />
-          {ownerCountry && <CountryButton country={ownerCountry.country} optedOut={ownerCountry.optedOut} />}
-          {ownerAttest && <AttestWrapButton year={stats.year} {...ownerAttest} />}
+          <AttestWrapButton year={stats.year} {...ownerAttest} />
         </div>
       )}
       <DepthLine depth={depth} className="wr-final__pending" />
