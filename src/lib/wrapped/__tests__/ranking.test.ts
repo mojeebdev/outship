@@ -22,6 +22,7 @@ import {
   poolRanks,
   queuePosition,
   recordBudget,
+  recordWrappedOpen,
   remainingBudget,
   saveSnapshot,
   wrappedCount,
@@ -218,7 +219,15 @@ test("freshness: a day old refreshes, a finished year never does", () => {
   const now = new Date("2026-06-02T00:00:00Z");
   assert.equal(isFresh({ source: "PUBLIC", year: 2026, generatedAt: new Date("2026-06-01T12:00:00Z") }, now), true);
   assert.equal(isFresh({ source: "PUBLIC", year: 2026, generatedAt: new Date("2026-05-31T00:00:00Z") }, now), false);
+  assert.equal(isFresh({ source: "SIGNED_IN", year: 2026, generatedAt: new Date("2026-05-31T00:00:00Z") }, now), false, "signed-in public activity also refreshes after a day");
   assert.equal(isFresh({ source: "PUBLIC", year: 2026, generatedAt: new Date("2027-01-01T00:00:01Z") }, new Date("2027-06-01T00:00:00Z")), true);
+});
+
+test("a builder is counted once when their own Wrapped is opened", async () => {
+  const db = d1(migratedDb());
+  assert.deepEqual(await recordWrappedOpen(db, "Ada", 2026), { count: 1, returning: false });
+  assert.deepEqual(await recordWrappedOpen(db, "ADA", 2026), { count: 1, returning: true });
+  assert.deepEqual(await recordWrappedOpen(db, "bob", 2026), { count: 2, returning: false });
 });
 
 test("the queue gives real positions, once per login, in order", async () => {
