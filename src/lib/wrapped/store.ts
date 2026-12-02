@@ -272,6 +272,7 @@ export async function findBuilderTwin(
 ): Promise<BuilderTwin | null> {
   const personaId = personaFor(stats)?.id ?? null;
   const language = stats.languages[0]?.name ?? null;
+  const currentScore = scoreYear(stats).score;
   if (!personaId && !language) return null;
   const row = await db
     .prepare(
@@ -287,12 +288,12 @@ export async function findBuilderTwin(
         ORDER BY
           CASE WHEN "personaId" = ? AND "language" = ? THEN 0
                WHEN "personaId" = ? THEN 1 ELSE 2 END,
-          ABS("score" - (SELECT "score" FROM "WrappedSnapshot" WHERE "login" = ? AND "year" = ?)) ASC,
+          ABS("score" - ?) ASC,
           "login" ASC
         LIMIT 1`,
     )
     .bind(personaId, language, personaId, stats.year, stats.login.toLowerCase(), personaId, language,
-      personaId, language, personaId, stats.login.toLowerCase(), stats.year)
+      personaId, language, currentScore)
     .first<{ login: string; displayLogin: string; avatarUrl: string | null; sharedOn: "persona" | "language" | "both" }>();
   if (!row) return null;
   const avatarUrl = row.avatarUrl && /^https:\/\/avatars\.githubusercontent\.com\//.test(row.avatarUrl)
