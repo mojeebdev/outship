@@ -155,12 +155,13 @@ export function BuilderTwinSlide({ stats, twin, shareUrl }: {
 
 function comparableYearTotals(current: WrapStats, previous: WrapStats) {
   // Compare Jan 1 through the same month/day in both years.
-  const cutoff = `${previous.year}-${current.to.slice(5)}`;
-  const total = (days: WrapStats["days"]) => ({
+  const currentCutoff = `${current.year}-${current.to.slice(5)}`;
+  const previousCutoff = `${previous.year}-${current.to.slice(5)}`;
+  const total = (days: WrapStats["days"], cutoff: string) => ({
     contributions: days.filter((day) => day.date <= cutoff).reduce((sum, day) => sum + day.count, 0),
     activeDays: days.filter((day) => day.date <= cutoff && day.count > 0).length,
   });
-  return { current: total(current.days), previous: total(previous.days), cutoff: current.to.slice(5) };
+  return { current: total(current.days, currentCutoff), previous: total(previous.days, previousCutoff), cutoff: current.to.slice(5) };
 }
 
 function changeLabel(current: number, previous: number) {
