@@ -3,10 +3,12 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { timingSafeEqual } from "@/lib/crypto";
 import { CRON_HEADER, cronToken } from "@/lib/cron-auth";
 import { drainQueue, WRAP_YEAR } from "@/lib/wrapped/load";
-import { claimOutshipBuilders, enqueueOutshipBuilders, queueDepth, remainingBudget } from "@/lib/wrapped/store";
+import { claimOutshipBuilders, enqueueOutshipBuilders, enqueueStalePublicWraps, queueDepth, remainingBudget } from "@/lib/wrapped/store";
 
 /** Existing Outship builders added per idle minute (DECISIONS.md: they join the pool through a real fetch). */
 const BUILDERS_PER_MINUTE = 10;
+/** Public snapshots older than 24 hours are refreshed in small background batches. */
+const REFRESH_PER_MINUTE = 5;
 /** ...and only while more than this many GitHub points are left this hour, so visitors always come first. */
 const SEED_ABOVE_POINTS = 2_500;
 
@@ -27,10 +29,11 @@ export async function POST(request: Request) {
     const budget = await remainingBudget(env.DB);
     const idle = (await queueDepth(env.DB)) === 0 && (budget === null || budget > SEED_ABOVE_POINTS);
     const seeded = idle ? await enqueueOutshipBuilders(env.DB, WRAP_YEAR, BUILDERS_PER_MINUTE) : 0;
-    if ((await queueDepth(env.DB)) === 0) return Response.json({ processed: 0, failed: 0, waiting: false, seeded, depth: 0 });
+    const refreshed = idle ? await enqueueStalePublicWraps(env.DB, WRAP_YEAR, REFRESH_PER_MINUTE) : 0;
+    if ((await queueDepth(env.DB)) === 0) return Response.json({ processed: 0, failed: 0, waiting: false, seeded, refreshed, depth: 0 });
     const summary = await drainQueue(env.DB);
     const claimed = await claimOutshipBuilders(env.DB, WRAP_YEAR);
-    return Response.json({ ...summary, seeded, claimed, depth: await queueDepth(env.DB) });
+    return Response.json({ ...summary, seeded, refreshed, claimed, depth: await queueDepth(env.DB) });
   } catch (error) {
     // Migration 0026 not applied yet: nothing to drain.
     return Response.json({ skipped: error instanceof Error ? error.message : "unavailable" });
