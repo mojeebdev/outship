@@ -58,11 +58,20 @@ export function StoryPlayer({
 }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
   const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
+
+  // Do not burn through a builder's story while they switch apps or tabs.
+  useEffect(() => {
+    const syncVisibility = () => setPageVisible(!document.hidden);
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => document.removeEventListener("visibilitychange", syncVisibility);
+  }, []);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const last = slides.length - 1;
   const current = slides[index];
-  const running = !reduced && !paused && current.seconds !== null;
+  const running = !reduced && pageVisible && !paused && current.seconds !== null;
   useFunnel(track, current.id, index === last, tier);
 
   const go = useCallback((next: number) => setIndex(Math.max(0, Math.min(last, next))), [last]);
