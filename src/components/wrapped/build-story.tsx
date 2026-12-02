@@ -35,7 +35,7 @@ export function buildStorySlides({
   ownerCountry = null,
   ownerAttest = null,
   ai = null,
-  buildersAhead = 0,
+  otherBuildersWrapped = 0,
 }: {
   stats: WrapStats;
   rank: RankView | null;
@@ -49,13 +49,13 @@ export function buildStorySlides({
   /** Checked AI-written lines; each falls back to its template when missing. */
   ai?: AiLines | null;
   /** Other generated Wrapped snapshots, excluding this builder. */
-  buildersAhead?: number;
+  otherBuildersWrapped?: number;
 }): StorySlide[] {
   const breakdown = scoreYear(stats);
   const persona = personaFor(stats);
   const slides: (StorySlide | null)[] = [
     { id: "open", label: "Cold open", seconds: 6, node: <ColdOpenSlide stats={stats} aiOpening={ai?.opening ?? null} /> },
-    { id: "community", label: "The builder community", seconds: 6, node: <CommunitySlide stats={stats} buildersAhead={buildersAhead} /> },
+    { id: "community", label: "The builder community", seconds: 6, node: <CommunitySlide stats={stats} otherBuildersWrapped={otherBuildersWrapped} /> },
     hasNumbers(stats) ? { id: "numbers", label: "Your year in numbers", seconds: 7, node: <NumbersSlide stats={stats} /> } : null,
     hasConsistency(stats) ? { id: "consistency", label: "Consistency", seconds: 8, node: <ConsistencySlide stats={stats} /> } : null,
     hasShipped(stats) ? { id: "shipped", label: "What you shipped", seconds: 7, node: <ShippedSlide stats={stats} /> } : null,
