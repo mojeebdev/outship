@@ -87,6 +87,12 @@ export function ConsistencySlide({ stats }: { stats: WrapStats }) {
         <p className="wr-sub">
           of days so far: {n(stats.activeDays)} of {n(stats.elapsedDays)}.
         </p>
+        <p className="wr-consistency__story wr-rise" style={{ "--d": "260ms" } as React.CSSProperties}>
+          {stats.longestStreak.days > 0
+            ? `You kept the rhythm going for ${n(stats.longestStreak.days)} days in a row.`
+            : "Your year was made of the days you came back to build."}
+          {stats.bestMonth && stats.bestMonth.count > 0 ? ` Your strongest month was ${MONTH_NAMES[stats.bestMonth.month]}.` : ""}
+        </p>
       </div>
       <div
         className="wr-heat"
