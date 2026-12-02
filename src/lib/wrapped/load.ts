@@ -192,8 +192,10 @@ export async function loadWrap(rawHandle: string, request: Request | null, year 
 
   const budget = await stored(() => remainingBudget(db), null);
   if (budget !== null && budget < QUEUE_BELOW_POINTS) {
-    if (existing) return { ok: true, stats: existing.stats, snapshot: existing, cached: true };
+    // A stale snapshot can still be served while its refresh waits for GitHub's
+    // budget to recover. Queue it instead of leaving it stale indefinitely.
     const position = await stored(() => enqueue(db, login, year), null);
+    if (existing) return { ok: true, stats: existing.stats, snapshot: existing, cached: true };
     if (position !== null) return { ok: false, reason: "queued", position };
   }
 
