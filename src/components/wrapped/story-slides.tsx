@@ -165,7 +165,7 @@ export function LanguagesSlide({ stats, rank }: { stats: WrapStats; rank: RankVi
       <div className="wr-langs__lead">
         <p className="wr-kicker">Mostly</p>
         <p className="wr-langs__name">{top.name}</p>
-        <p className="wr-sub">{percent(top.share)} of your public commits, weighted by repo</p>
+        <p className="wr-sub">{percent(top.share)} of your public commits, weighted by repo</p>\n      <p className="wr-langs__observation wr-rise" style={delay(260)}>This is the language your public work kept coming back to.</p>
       </div>
       <div className="wr-stack" role="img" aria-label={stats.languages.map((language) => `${language.name} ${percent(language.share)}`).join(", ")}>
         {stats.languages.map((language, i) => (
