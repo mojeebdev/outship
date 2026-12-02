@@ -193,8 +193,12 @@
 .wr-card__top .wr-mark { font-size: 7cqi; }
 .wr-card__who { display: flex; align-items: center; gap: 4cqi; }
 .wr-card__avatar { width: 17cqi; height: 17cqi; border-radius: 50%; border: 0.8cqi solid var(--wr-cream); }
-.wr-card__handle { font-size: 7.4cqi; font-weight: 500; overflow-wrap: anywhere; }
-.wr-card__persona { font-size: 4.6cqi; opacity: 0.86; }
+.wr-card__identity { min-width: 0; }
+.wr-card__name { font-size: 4.2cqi; font-weight: 500; opacity: .92; overflow-wrap: anywhere; }
+.wr-card__handle { font-size: 7.4cqi; font-weight: 600; overflow-wrap: anywhere; }
+.wr-card__persona { display: inline-flex; margin-top: 1.2cqi; padding: 1.3cqi 2.4cqi; border: 1px solid rgba(245, 245, 240, .42); border-radius: 99px; font-size: 3.5cqi; letter-spacing: .035em; opacity: .92; }
+.wr-card__score-kicker { font-size: 3.4cqi; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
+.wr-card__score { gap: 1.2cqi; }
 .wr-card__score { display: flex; flex-direction: column; margin-top: auto; }
 .wr-card__score-n { font-size: 30cqi; line-height: 0.85; font-weight: 500; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .wr-card__score-l { font-size: 4.4cqi; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.86; }
