@@ -29,6 +29,38 @@ function DataNote({ stats, ai = false }: { stats: WrapStats; ai?: boolean }) {
   );
 }
 
+// ── 1.5 · the builder community ────────────────────────────────────────────
+
+export function CommunitySlide({ stats, buildersAhead }: { stats: WrapStats; buildersAhead: number }) {
+  const count = Math.max(0, buildersAhead);
+  return (
+    <Reveal className="wr-slide wr-community">
+      <Top label="The builder community" />
+      <div className="wr-community__body">
+        <p className="wr-kicker wr-rise">Before your story</p>
+        {count > 0 ? (
+          <>
+            <p className="wr-community__number wr-rise" style={delay(180)}>
+              <CountUp value={count} duration={1500} />
+            </p>
+            <p className="wr-community__headline wr-rise" style={delay(420)}>
+              builders already have their Wrapped.
+            </p>
+          </>
+        ) : (
+          <p className="wr-community__headline wr-rise" style={delay(180)}>
+            You&apos;re among the first builders to unwrap the year.
+          </p>
+        )}
+        <p className="wr-community__next wr-rise" style={delay(760)}>
+          Now, let&apos;s get into yours, @{stats.login}.
+        </p>
+      </div>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
 // ── 2 · the year in numbers ────────────────────────────────────────────────
 
 type Tile = { label: string; value: number; suffix?: string };
