@@ -1,10 +1,12 @@
 "use client";
 
-// Share a wrap. Primary action prefers native share (with the card image
-// when the browser supports file sharing). The custom menu is a fixed
-// bottom sheet. Every shared link carries ?ref=<channel>.
+// Share a wrap through explicit channels. Keep the X quote-post visible as a
+// first-class option; native image sharing remains available from the menu.
+// Every shared Wrapped URL carries ?ref=<channel> for referral attribution.
 
 import { useEffect, useRef, useState } from "react";
+
+const WRAPPED_ANNOUNCEMENT_URL = "https://x.com/MojeebMotion/status/2127294527501140201";
 
 function track(channel: string, tier: string) {
   try {
@@ -65,7 +67,7 @@ export function ShareButton({
     if (!canNative) return false;
     try {
       const link = withRef(url, withImage ? "native-image" : "native");
-      const payload: ShareData = { title, text: text.replace(url, link), url: link };
+      const payload: ShareData = { title, text: text.replace(url, "").trim(), url: link };
 
       if (withImage && imageUrl) {
         const res = await fetch(imageUrl);
@@ -87,19 +89,15 @@ export function ShareButton({
     }
   };
 
-  const onShareClick = async () => {
-    if (canNative) {
-      const ok = await shareNative(!!imageUrl);
-      if (ok) return;
-    }
-    setOpen((value) => !value);
-  };
+  // Open the channel picker first. On mobile, invoking navigator.share here
+  // would hide the X quote-post option behind the operating-system sheet.
+  const onShareClick = () => setOpen((value) => !value);
 
   const xText = text.replace(url, withRef(url, "x"));
-  const xShareUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}`;
+  const xShareUrl = `https://x.com/intent/post?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(WRAPPED_ANNOUNCEMENT_URL)}`;
 
   const links: [string, string, string][] = [
-    ["x", "X", xShareUrl],
+    ["x", "Quote on X", xShareUrl],
     ["linkedin", "LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(withRef(url, "linkedin"))}`],
     ["whatsapp", "WhatsApp", `https://wa.me/?text=${encodeURIComponent(text.replace(url, withRef(url, "whatsapp")))}`],
     ["telegram", "Telegram", `https://t.me/share/url?url=${encodeURIComponent(withRef(url, "telegram"))}&text=${encodeURIComponent(text.replace(` ${url}`, ""))}`],
