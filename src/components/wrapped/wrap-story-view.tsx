@@ -12,7 +12,7 @@ import { shareText } from "@/lib/wrapped/copy";
 import { readmeMarkdown } from "@/lib/wrapped/readme-card";
 import { depthFor, signInHref } from "@/lib/wrapped/depth";
 import { loadRank, loadWrap, type WrapResult } from "@/lib/wrapped/load";
-import { countEvent, getWrapAttestation, wrappedCount } from "@/lib/wrapped/store";
+import { countEvent, getWrapAttestation, recordWrappedOpen } from "@/lib/wrapped/store";
 import { isFinal, yearEnd } from "@/lib/wrapped/attest";
 import { buildStorySlides } from "./build-story";
 import { StoryPlayer } from "./story-player";
@@ -117,7 +117,7 @@ export async function WrapStoryView({
 
   const { stats } = result;
   const { env, ctx } = await getCloudflareContext({ async: true });
-  const otherBuildersWrapped = Math.max(0, await wrappedCount(env.DB, stats.year).catch(() => 0) - 1);
+  const communityOpen = await recordWrappedOpen(env.DB, stats.login, stats.year).catch(() => ({ count: 0, returning: false }));
   if (referredVia && result.created) {
     ctx.waitUntil(countEvent(env.DB, "referred_wrap", { channel: referredVia }).catch(() => undefined));
   }
@@ -138,7 +138,8 @@ export async function WrapStoryView({
     canHide: isOwner && result.snapshot !== null && publicUrl !== null,
     ownerCountry: isOwner && result.snapshot ? { country: result.snapshot.country, optedOut: result.snapshot.countryOptOut } : null,
     ai: result.snapshot?.aiLines ?? null,
-    otherBuildersWrapped,
+    communityOpenCount: communityOpen.count,
+    hasOpenedBefore: communityOpen.returning,
     ownerAttest:
       isOwnerNow && result.snapshot
         ? {
