@@ -118,15 +118,19 @@ export function TimeCapsuleSlide({ stats }: { stats: WrapStats }) {
 
 // ── surprise · your builder twin ───────────────────────────────────────────
 
-export function BuilderTwinSlide({ stats, twin }: {
+export function BuilderTwinSlide({ stats, twin, shareUrl }: {
   stats: WrapStats;
   twin: { login: string; displayLogin: string; avatarUrl: string; sharedOn: "persona" | "language" | "both" };
+  shareUrl?: string | null;
 }) {
   const shared = twin.sharedOn === "both"
     ? "You share the same builder DNA and top language."
     : twin.sharedOn === "persona"
       ? "You share the same builder DNA."
       : `You both lean into ${stats.languages[0]?.name ?? "the same tech"}.`;
+  const twinProfile = `https://github.com/${encodeURIComponent(twin.login)}`;
+  const postText = `@outshipdev found my builder twin: @${twin.login}. ${shared} Who's your builder twin? ${shareUrl ?? "https://outship.dev"} #OutshipWrapped`;
+  const xShare = `https://x.com/intent/post?text=${encodeURIComponent(postText)}`;
   return (
     <Reveal className="wr-slide wr-twin">
       <Top label="A little Outship surprise" />
@@ -134,11 +138,59 @@ export function BuilderTwinSlide({ stats, twin }: {
         <p className="wr-kicker wr-rise">We found your</p>
         <p className="wr-twin__title wr-rise" style={delay(160)}>Builder twin.</p>
         <img className="wr-twin__avatar wr-rise" style={delay(340)} src={twin.avatarUrl} alt="" width={112} height={112} loading="lazy" />
-        <a className="wr-twin__handle wr-rise" style={delay(500)} href={`https://github.com/${encodeURIComponent(twin.login)}`} target="_blank" rel="noreferrer">
+        <a className="wr-twin__handle wr-rise" style={delay(500)} href={twinProfile} target="_blank" rel="noreferrer">
           @{twin.displayLogin}
         </a>
         <p className="wr-twin__why wr-rise" style={delay(680)}>{shared}</p>
         <p className="wr-twin__foot wr-rise" style={delay(850)}>Not a clone. Just another builder moving in a similar direction.</p>
+        <div className="wr-twin__actions wr-rise" style={delay(1000)}>
+          <a className="wr-btn wr-btn--primary" href={twinProfile} target="_blank" rel="noreferrer">Say hello on GitHub</a>
+          <a className="wr-btn" href={xShare} target="_blank" rel="noreferrer">Share your twin on X</a>
+        </div>
+      </div>
+      <DataNote stats={stats} />
+    </Reveal>
+  );
+}
+
+function comparableYearTotals(current: WrapStats, previous: WrapStats) {
+  // Compare Jan 1 through the same month/day in both years.
+  const cutoff = `${previous.year}-${current.to.slice(5)}`;
+  const total = (days: WrapStats["days"]) => ({
+    contributions: days.filter((day) => day.date <= cutoff).reduce((sum, day) => sum + day.count, 0),
+    activeDays: days.filter((day) => day.date <= cutoff && day.count > 0).length,
+  });
+  return { current: total(current.days), previous: total(previous.days), cutoff: current.to.slice(5) };
+}
+
+function changeLabel(current: number, previous: number) {
+  if (previous === 0) return current > 0 ? "a new rhythm" : "the same starting point";
+  const change = Math.round(((current - previous) / previous) * 100);
+  if (change === 0) return "about the same";
+  return `${Math.abs(change)}% ${change > 0 ? "more" : "fewer"}`;
+}
+
+export function EvolutionSlide({ stats, previousYear }: { stats: WrapStats; previousYear: WrapStats }) {
+  const comparison = comparableYearTotals(stats, previousYear);
+  const contributionChange = changeLabel(comparison.current.contributions, comparison.previous.contributions);
+  const activeChange = changeLabel(comparison.current.activeDays, comparison.previous.activeDays);
+  const hasBaseline = comparison.previous.contributions > 0 || comparison.previous.activeDays > 0;
+  const cutoffLabel = new Date(`${stats.year}-${comparison.cutoff}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+  return (
+    <Reveal className="wr-slide wr-evolution">
+      <Top label="Your builder evolution" />
+      <div className="wr-evolution__body">
+        <p className="wr-kicker wr-rise">Same window. Two chapters.</p>
+        <p className="wr-evolution__title wr-rise" style={delay(160)}>Look how far you&apos;ve come.</p>
+        <p className="wr-evolution__note wr-rise" style={delay(300)}>Jan 1 – {cutoffLabel} in both years.</p>
+        <div className="wr-evolution__grid wr-rise" style={delay(480)}>
+          <div><span>2025</span><strong>{n(comparison.previous.contributions)}</strong><small>contributions</small></div>
+          <div><span>2026</span><strong>{n(comparison.current.contributions)}</strong><small>contributions</small></div>
+        </div>
+        <p className="wr-evolution__change wr-rise" style={delay(680)}>
+          {hasBaseline ? `That’s ${contributionChange} contributions and ${activeChange} active days compared with the same stretch last year.` : "This is the beginning of your measurable baseline. Next year, you’ll have a story to compare."}
+        </p>
+        <p className="wr-evolution__close wr-rise" style={delay(850)}>The point isn&apos;t to beat last year. It&apos;s to notice what you&apos;re becoming.</p>
       </div>
       <DataNote stats={stats} />
     </Reveal>
