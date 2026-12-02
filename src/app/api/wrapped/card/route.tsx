@@ -12,5 +12,5 @@ export async function GET(request: Request) {
   const result = await loadWrap(url.searchParams.get("u") ?? "", request);
   if (!result.ok) return new Response(`no card: ${result.reason}`, { status: result.reason === "rate_limited" || result.reason === "queued" ? 429 : 404 });
   if (result.snapshot?.hidden) return new Response("no card: hidden", { status: 404 });
-  return renderCardImage(result.stats, size, "paper", await loadRank(result.snapshot));
+  return renderCardImage(result.stats, size, "paper", await loadRank(result.snapshot), result.snapshot?.generatedAt ?? null);
 }
