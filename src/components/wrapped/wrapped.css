@@ -273,6 +273,7 @@
 .wr-numbers__story, .wr-langs__observation { max-width: 34ch; font-size: 4cqmin; line-height: 1.3; color: var(--wr-muted); }
 .wr-numbers__story { margin: 0 0 2cqmin; }
 .wr-langs__observation { margin-top: 1cqmin; }
+.wr-consistency__story { max-width: 36ch; margin: 0 0 3cqmin; font-size: 4cqmin; line-height: 1.3; color: var(--wr-muted); }
 .wr-tiles { list-style: none; flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 6cqmin 4cqmin; }
 .wr-tiles li { display: flex; flex-direction: column; gap: 1cqmin; }
 .wr-tiles__n { font-size: 13cqmin; line-height: 0.95; font-weight: 500; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
