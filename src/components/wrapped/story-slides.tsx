@@ -31,8 +31,8 @@ function DataNote({ stats, ai = false }: { stats: WrapStats; ai?: boolean }) {
 
 // ── 1.5 · the builder community ────────────────────────────────────────────
 
-export function CommunitySlide({ stats, buildersAhead }: { stats: WrapStats; buildersAhead: number }) {
-  const count = Math.max(0, buildersAhead);
+export function CommunitySlide({ stats, otherBuildersWrapped }: { stats: WrapStats; otherBuildersWrapped: number }) {
+  const count = Math.max(0, otherBuildersWrapped);
   return (
     <Reveal className="wr-slide wr-community">
       <Top label="The builder community" />
