@@ -44,8 +44,12 @@ A recap of a builder's 2026 on GitHub that ends with a rank. It's served from th
 
   This writes `docs/metrics/wrapped-YYYY-MM-DD.md` for yesterday (UTC). A run without `--remote` reads the local database and only prints.
 - **Hide or delete a wrap on request:** owners can hide their own from the card when signed in. For anyone else, use `UPDATE "WrappedSnapshot" SET "hidden" = 1 WHERE "login" = '<lowercase login>';` (or `DELETE` the row) with `npx wrangler d1 execute DB --remote --command "..."`.
-- **Worker logs:** `wrapped: graphql cost=… remaining=…` shows the real cost of each wrap, and `wrapped-queue: …` shows queue activity.
+- **Worker logs:** `wrapped: graphql cost=… remaining=…` shows the real cost of each
+- wrap, and `wrapped-queue: …` shows queue activity.
 
 ## After December 31
 
 Wraps generated on or after January 1, 2027 are final and never refresh, and `/@handle` keeps pointing at 2026 until a 2027 edition exists (`LATEST_EDITION` in `routing.ts`).
+
+
+
