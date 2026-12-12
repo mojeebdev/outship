@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "privacy — outship",
 };
 
-const UPDATED = "november 29, 2026";
+const UPDATED = "december 12, 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -279,6 +279,7 @@ export default function PrivacyPage() {
             <li>openrouter: writes a few short lines for outship wrapped from a wrap&apos;s public numbers and public repository names; nothing private is sent</li>
             <li>base and the ethereum attestation service: attestations you choose to make</li>
             <li>zoho: our support inbox</li>
+            <li>arcapush: the &ldquo;featured on arcapush&rdquo; badge in the footer is an image your browser loads from arcapush.com, another blindspotlab product; we send it no referrer</li>
           </ul>
           <p>we don&apos;t sell or rent your data to anyone.</p>
         </Section>

@@ -71,6 +71,21 @@ export function Footer() {
             <a href="https://x.com/outshipdev" target="_blank" rel="noreferrer" aria-label="outship on X" className="text-white/75 transition hover:text-white">
               <IconX className="h-5 w-5" />
             </a>
+            {/* Arcapush lists outship. The badge is an SVG drawn by arcapush.com ("Featured on Arcapush" while the
+                listing is live). The image is fetched with no referrer; the link keeps its referrer so Arcapush can
+                count the visits outship sends. */}
+            <a href="https://arcapush.com/startup/developer-tools/outship" target="_blank" rel="noopener" className="ml-1 w-fit">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a remote SVG badge; next/image would only pass it through */}
+              <img
+                src="https://arcapush.com/badge/product/outship"
+                alt="Featured on Arcapush"
+                width={248}
+                height={36}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="block h-8 w-auto"
+              />
+            </a>
           </div>
           <div id="recap" className="mt-2 flex scroll-mt-24 flex-col gap-3">
             <span className="text-sm font-medium">the weekly ship recap, every monday</span>
