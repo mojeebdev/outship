@@ -120,9 +120,9 @@ export function Footer() {
           <img src="/brand/blindspotlab-mark.svg" alt="" width={18} height={18} className="h-[18px] w-[18px] rounded-[3px]" />
           a blindspotlab product
         </a>
-        <a href="https://x.com/MojeebMotion" target="_blank" rel="noreferrer" className={CREDIT}>
+        <a href="https://x.com/mojeebdev" target="_blank" rel="noreferrer" className={CREDIT}>
           <IconX className="h-3.5 w-3.5" aria-hidden="true" />
-          built by mojeeb (@MojeebMotion)
+          built by mojeeb (@mojeebdev)
         </a>
         <a href="https://base.org" target="_blank" rel="noreferrer" className={CREDIT}>
           {/* The Base square in its white version: blue would vanish on Base blue. */}

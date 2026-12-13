@@ -35,7 +35,7 @@ export const siteStructuredData = {
       url: `${SITE_URL}/@mojeebdev`,
       worksFor: { "@id": SITE_ID.organization },
       homeLocation: { "@type": "Place", name: "Lagos, Nigeria" },
-      sameAs: ["https://github.com/mojeebdev", "https://x.com/MojeebMotion"],
+      sameAs: ["https://github.com/mojeebdev", "https://x.com/mojeebdev"],
     },
     {
       "@type": "WebSite",

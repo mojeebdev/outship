@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const WRAPPED_ANNOUNCEMENT_URL = "https://x.com/MojeebMotion/status/2127294527501140201";
+const WRAPPED_ANNOUNCEMENT_URL = "https://x.com/mojeebdev/status/2127294527501140201";
 
 function track(channel: string, tier: string) {
   try {

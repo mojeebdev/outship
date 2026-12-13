@@ -4,7 +4,7 @@
 import { SITE_URL } from "@/lib/structured-data";
 
 /** The launch article on X, quoted by every share. */
-export const LAUNCH_POST_URL = "https://x.com/MojeebMotion/status/2122074804815597728";
+export const LAUNCH_POST_URL = "https://x.com/mojeebdev/status/2122074804815597728";
 
 /** A link that opens X's composer with the text, quoting the launch post. */
 export function shareOnXHref(text: string, quote: string = LAUNCH_POST_URL): string {
